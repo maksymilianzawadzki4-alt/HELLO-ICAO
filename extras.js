@@ -1,6 +1,6 @@
-// ===== ICAO Flight Academy 5.3 — extras (core, nav, Today, settings, audio) =====
+// ===== ICAO Flight Academy 5.7 — extras (core, nav, Today, settings, audio) =====
 // Built on top of the 5.2 script: reuses its globals (state, save, day, page, tab, DATA, WORDS5 ...).
-var XV = '5.3';
+var XV = '5.7';
 state.act ||= {}; state.srs ||= {}; state.srsNew ||= {}; state.rbStats ||= {done:0, perfect:0, hist:[]}; state.exams ||= [];
 
 // ---------- dates & activity ----------
@@ -426,6 +426,12 @@ function xSceneExtra(sc,k,HZ){var o=[],i;
   else if(k==='vacate'||k==='taxi'||k==='apron'||k==='lineup'){o.push('<g>');for(i=0;i<14;i++){var tt=i/13;o.push('<circle cx="'+(178+tt*tt*150).toFixed(1)+'" cy="'+(HZ+10+tt*70).toFixed(1)+'" r="'+(.8+tt*1.6).toFixed(1)+'" fill="#4DA3FF"/><circle cx="'+(200+tt*tt*170).toFixed(1)+'" cy="'+(HZ+8+tt*60).toFixed(1)+'" r="'+(.8+tt*1.4).toFixed(1)+'" fill="#4DA3FF"/>')}for(i=0;i<12;i++)o.push('<circle cx="'+(i*32)+'" cy="'+(HZ+6+(i%2)*2)+'" r="1" fill="#FFE9A8"/>');o.push('</g>')}
   else{o.push('<g fill="#FFD27A">');for(i=0;i<46;i++){var cx=(i*53)%360,cy=HZ+4+((i*29)%40);o.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+(i%5?.7:1.2)+'" opacity="'+(i%3?.7:1)+'"/>')}o.push('</g>')}}
   if(sc.night&&sc.apt){var ax2=sc.aptx||220,ay2=HZ+(sc.apty||12),A=[];for(i=0;i<=12;i++){var u=i/12;A.push('<circle cx="'+(ax2-46+u*90).toFixed(1)+'" cy="'+(ay2+5-u*5).toFixed(1)+'" r=".9" fill="#FFE9A8"/><circle cx="'+(ax2-38+u*90).toFixed(1)+'" cy="'+(ay2+10-u*6).toFixed(1)+'" r=".9" fill="#FFE9A8"/>')}A.push('<circle cx="'+(ax2-44)+'" cy="'+(ay2+7.5)+'" r="1.3" fill="#3DFF8A"/><circle cx="'+(ax2+15)+'" cy="'+(ay2-14)+'" r="1.6" fill="#FFFFFF"><animate attributeName="fill" values="#FFFFFF;#3DFF8A;#FFFFFF" dur="2s" repeatCount="indefinite"/></circle>');o.push(A.join(''))}
+  if(sc.wx==='storm'){o.push('<rect x="-60" y="-60" width="480" height="300" fill="#1B2230" opacity=".55"/><path d="M150 '+(HZ-4)+' C 140 '+(HZ-40)+' 170 '+(HZ-70)+' 210 '+(HZ-74)+' C 250 '+(HZ-90)+' 300 '+(HZ-70)+' 310 '+(HZ-40)+' C 330 '+(HZ-30)+' 330 '+(HZ-4)+' 300 '+(HZ-4)+' Z" fill="#2E3644"/><path d="M190 '+(HZ-74)+' h150 l-20 -10 h-110 z" fill="#3A4352"/><g stroke="#8FA3BD" stroke-width=".8" opacity=".6">'+[0,1,2,3,4,5,6,7,8,9].map(function(j){return '<line x1="'+(160+j*15)+'" y1="'+(HZ-2)+'" x2="'+(154+j*15)+'" y2="'+(HZ+30)+'"/>'}).join('')+'</g><path d="M250 '+(HZ-36)+' l-8 16 h6 l-6 16 l14 -20 h-6 l6 -12 z" fill="#FFF6B0"><animate attributeName="opacity" values="0;0;1;0;0;0;1;0" dur="3s" repeatCount="indefinite"/></path>')}
+  if(sc.wx==='fog')o.push('<rect x="-60" y="-60" width="480" height="300" fill="#DDE3E8" opacity=".78"/><rect x="-60" y="'+(HZ-30)+'" width="480" height="60" fill="#F2F4F6" opacity=".6"/>');
+  if(sc.wx==='snow'){o.push('<rect x="-60" y="'+HZ+'" width="480" height="200" fill="#EEF2F6" opacity=".75"/><g fill="#fff">');for(i=0;i<50;i++)o.push('<circle cx="'+((i*71)%360)+'" cy="'+((i*37)%150)+'" r="'+(i%3?1:1.6)+'"/>');o.push('</g>')}
+  if(sc.birds){o.push('<g stroke="#1E2630" stroke-width="1.3" fill="none">');[[150,40],[165,48],[180,38],[196,52],[210,44],[226,56],[140,58],[240,40]].forEach(function(b){o.push('<path d="M'+(b[0]-5)+' '+(b[1]-2)+' q5 -4 5 2 q0 -6 5 -2"/>')});o.push('</g>')}
+  if(sc.deer)o.push('<g transform="translate(176 '+(HZ+10)+')" fill="#6B4A2B"><ellipse cx="0" cy="0" rx="7" ry="3"/><rect x="-6" y="1" width="1.4" height="6"/><rect x="4" y="1" width="1.4" height="6"/><path d="M6 -1 l3 -6 l2 0 l-2 6 z"/><circle cx="10" cy="-7" r="2"/></g>');
+  if(sc.vehicle)o.push('<g transform="translate(196 '+(HZ+18)+')"><rect x="-8" y="-5" width="16" height="6" rx="1.5" fill="#F2C230"/><rect x="-5" y="-8" width="8" height="4" fill="#F2C230"/><circle cx="-5" cy="2" r="1.8" fill="#222"/><circle cx="5" cy="2" r="1.8" fill="#222"/><rect x="-2" y="-10" width="4" height="2" fill="#FF8A00"/></g>');
  return o.join('')}
 // ===== Cockpit simulator: see the situation, hear ATC, say the right phrase, get word-by-word feedback =====
 // Placeholders {qnh} {sq} {wd} {ws} are filled per flight (fixed defaults, or random when "Losowe wartości" is on).
@@ -509,52 +515,391 @@ function xSimCompare(expected,spoken){var words=expected.split(/\s+/),per=words.
  return {score:n?Math.round(hit.filter(Boolean).length/n*100):100,marks:marks}}
 // --- TTS: ICAO pronunciation of numbers for radio phrases ---
 function xRadioSpeak(s){return String(s).replace(/SP-([A-Z])([A-Z])([A-Z])/g,function(_,a,b,c){return 'Sierra Papa '+[a,b,c].map(function(x){var w=XNATO[x.toLowerCase().charCodeAt(0)-97];return w.charAt(0).toUpperCase()+w.slice(1)}).join(' ')}).replace(/\b(\d+\.\d+)\b/g,function(m){return xSayD(m)}).replace(/\b(\d{3,5})( feet)/g,function(_,n,f){return +n%100?n+f:xSayAlt(+n).trim()+f}).replace(/\b(\d+)\b/g,function(m){return m.length>=2?xSayD(m):XD[m]})}
-// --- values per flight: fixed defaults, or random when state.simRand ---
-function xSimVars(s){var v=Object.assign({},s.v);if(!state.simRand)return v;var R=function(a,b){return a+Math.floor(Math.random()*(b-a+1))};
+// ===== Simulator engine & UI: values, traps, radio sound, chatter, timer, flight builder =====
+function xSimVars(s,force){var v=Object.assign({},s.v);if(!state.simRand&&!force)return v;var R=function(a,b){return a+Math.floor(Math.random()*(b-a+1))};
  v.qnh=String(R(998,1031));var wd=Math.round((s.wc+R(-40,40))/10)*10;wd=(wd+360)%360||360;v.wd=String(wd).padStart(3,'0');v.ws=String(R(3,14));
  if(!/^7[0-7]00$/.test(s.v.sq)){var q;do{q=''+R(1,6)+R(0,7)+R(0,7)+R(0,7)}while(/^(7500|7600|7700|7000|2000)$/.test(q));v.sq=q}return v}
 function xSimSubV(o,v){return JSON.parse(JSON.stringify(o).replace(/\{(qnh|sq|wd|ws)\}/g,function(_,k){return v[k]}))}
-// --- state & UI ---
-var xM={sid:null,i:0,q:[],mode:'learn',res:null,scores:{},hint:false};
+// --- radio sound (WebAudio noise around the speech) ---
+var xAC=null,xHiss=null;
+function xACtx(){try{if(!xAC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;xAC=new C()}if(xAC.state==='suspended')xAC.resume()}catch(e){return null}return xAC}
+function xNoiseBuf(c){if(c._nb)return c._nb;var b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;c._nb=b;return b}
+function xHissOn(){var c=xACtx();if(!c)return;xHissOff();try{var s=c.createBufferSource();s.buffer=xNoiseBuf(c);s.loop=true;var f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.7;var g=c.createGain();g.gain.value=.03;s.connect(f);f.connect(g);g.connect(c.destination);s.start();xHiss={s:s}}catch(e){}}
+function xHissOff(){if(xHiss){try{xHiss.s.stop()}catch(e){}xHiss=null}}
+function xBurst(dur,vol){var c=xACtx();if(!c)return;try{var s=c.createBufferSource();s.buffer=xNoiseBuf(c);var f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=.5;var g=c.createGain();g.gain.setValueAtTime(vol||.18,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);s.connect(f);f.connect(g);g.connect(c.destination);s.start();s.stop(c.currentTime+dur+.05)}catch(e){}}
+function xVoiceAlt(){var all=[];try{all=voices51().filter(function(x){return /^en/i.test(x.lang)})}catch(e){}var cur=currentVoice51(),o=all.filter(function(x){return x!==cur});return o.length?o[Math.floor(Math.random()*o.length)]:cur}
+function xTTS(text,o,cb){o=o||{};var done=false,fin=function(){if(done)return;done=true;cb&&cb()};if(!text||!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined'){setTimeout(fin,200);return}
+ try{var u=new SpeechSynthesisUtterance(text);if(o.lang){u.lang=o.lang;var pv=speechSynthesis.getVoices().find(function(x){return x.lang&&x.lang.toLowerCase().indexOf(o.lang.slice(0,2))===0});if(pv)u.voice=pv}else{var v=o.voice||currentVoice51();u.lang=(v&&v.lang)||'en-GB';if(v)u.voice=v}
+  u.rate=o.rate||.92;u.pitch=o.pitch||1;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin()}setTimeout(fin,Math.max(2500,text.length*100/(o.rate||.92)))}
+function xRadio(text,o,cb){if(!state.simFx)return xTTS(text,o,cb);xBurst(.12,.2);xHissOn();xTTS(text,o,function(){xHissOff();xBurst(.16,.14);setTimeout(function(){cb&&cb()},220)})}
+// --- other traffic on the frequency ---
+var XCHAT_CS=['SP-MBX','SP-NFC','SP-GLA','SP-AOT','SP-KDW'],XCHAT=[
+ ['{c}, contact Ground 121.805.','Ground 121.805, {c}.'],['{c}, squawk 4512.','Squawk 4512, {c}.'],['{c}, descend to altitude 3000 feet, QNH 1016.','Descend to altitude 3000 feet, QNH 1016, {c}.'],
+ ['{c}, report final.','Wilco, {c}.'],['{c}, hold position.','Holding position, {c}.'],['{c}, runway 25, line up and wait.','Runway 25, line up and wait, {c}.'],['{c}, turn right heading 120.','Right heading 120, {c}.'],['{c}, traffic 10 o\'clock, 3 miles, same level.','Traffic in sight, {c}.']];
+function xChatPair(own){var c;do{c=xPick(XCHAT_CS)}while(c===own);var t=xPick(XCHAT);return [t[0].replace(/\{c\}/g,c),t[1].replace(/\{c\}/g,c)]}
+// --- traps (optional): wrong callsign, wrong runway, impossible QNH, blocked transmission ---
+function xTrapTypes(st,cs){var a=st.atc||'',t=[];if(!a)return t;if(a.indexOf(cs)===0)t.push('cs');if(/runway \d\d/.test(a))t.push('rwy');if(/QNH \d{4}/.test(a))t.push('qnh');if(a.split(' ').length>=7)t.push('garble');return t}
+function xTrapStep(base,ty,cs){var st=JSON.parse(JSON.stringify(base)),a=st.atc;st.trap=ty;
+ if(ty==='cs'){var ch=cs.charAt(4),w=cs.slice(0,4)+(ch==='D'?'B':'D')+cs.slice(5);st.atc=a.replace(cs,w);st.say='Say again callsign, '+cs+'.';st.tip='Kontroler wywołał '+w+', a ty jesteś '+cs+'. Podobne znaki łatwo pomylić. Nie wykonuj cudzej instrukcji – jeśli nie masz pewności, czy to do ciebie, poproś o powtórzenie znaku.'}
+ else if(ty==='rwy'){var m=a.match(/runway (\d\d)/),n=+m[1],x=String((n+3)%36||36).padStart(2,'0');st.atc=a.replace('runway '+m[1],'runway '+x);st.say='Say again runway, '+cs+'.';st.tip='Kontroler podał pas '+x+', a w użyciu jest '+m[1]+'. Nigdy nie potwierdzaj pasu, który nie zgadza się z tym, co wiesz – poproś o powtórzenie.'}
+ else if(ty==='qnh'){var q=a.match(/QNH (\d{4})/)[1],bad=String(+q+100);st.atc=a.replace('QNH '+q,'QNH '+bad);st.say='Say again QNH, '+cs+'.';st.tip='QNH '+bad+' hPa jest niemożliwe (zwykle ok. 950–1050 hPa). Nie ustawiaj go na wysokościomierzu – poproś o powtórzenie.'}
+ else{var ws=a.split(' '),p1=ws.slice(0,2).join(' '),p2=ws.slice(-2).join(' ');st.atc=p1+' … [trzask] … '+p2;st.garble=[p1,p2];st.say='Say again, '+cs+'.';st.tip='Środek komunikatu zagłuszył trzask. Nigdy nie zgaduj brakujących elementów – poproś: „Say again”.'}
+ return st}
+function xTrapQueue(s,q,cs){var out=[],last=false,cand=[];q.forEach(function(i){var ty=xTrapTypes(xSimSubV(s.steps[i],xM.v||s.v),cs);if(ty.length&&!last&&Math.random()<.3){out.push({t:i,ty:xPick(ty)});last=true}else last=false;if(ty.length)cand.push(i);out.push(i)});
+ if(!out.some(function(e){return typeof e==='object'})&&cand.length){var i=xPick(cand),ty=xTrapTypes(xSimSubV(s.steps[i],xM.v||s.v),cs),pos=out.indexOf(i);out.splice(pos,0,{t:i,ty:xPick(ty)})}return out}
+// --- state ---
+var xM={sid:null,i:0,q:[],mode:'learn',res:null,scores:{},hint:false,tab:'flights',tok:0};
+function xSimCS(s){return (s&&s.cs)||'SP-KTR'}
 function xStars(p){return p>=90?3:p>=75?2:p>=50?1:0}
 function xStarStr(n){return '<span class="xstars" aria-label="'+n+' z 3 gwiazdek">'+'★★★'.slice(0,n)+'<i>'+'★★★'.slice(n)+'</i></span>'}
-function xSimStart(id,only){var s=XSIM.find(function(x){return x.id===id});var q=only&&only.length?only:s.steps.map(function(_,i){return i});xM={sid:id,i:0,q:q,mode:xM.mode||'learn',res:null,scores:{},hint:false,v:xSimVars(s),full:!(only&&only.length)};xPageSim();window.scrollTo(0,0);setTimeout(xSimAtc,350)}
-function xSimCur(){var s=XSIM.find(function(x){return x.id===xM.sid});if(!s)return null;var idx=xM.q[xM.i];return {s:s,idx:idx,st:xSimSubV(s.steps[idx],xM.v)}}
-function xSimAtc(){var c=xSimCur();if(!c||!c.st.atc||xM.done)return;speak(xRadioSpeak(c.st.atc),.92)}
-function xSimModel(){var c=xSimCur();if(c)speak(xRadioSpeak(c.st.say),.9)}
+function xSimFind(id){return XSIM.find(function(x){return x.id===id})}
+function xSimStart(id,only){var s=xSimFind(id);if(!s)return;var q=only&&only.length?only.slice():s.steps.map(function(_,i){return i});
+ xM={sid:id,i:0,q:q,mode:xM.mode||'learn',res:null,scores:{},hint:false,v:xSimVars(s,s.custom),full:!(only&&only.length),tab:xM.tab||'flights',tok:(xM.tok||0)+1};
+ if(state.simTraps)xM.q=xTrapQueue(s,q,xSimCS(s));xACtx();xPageSim();window.scrollTo(0,0);setTimeout(function(){xSimPlay(true)},400)}
+function xSimCur(){var s=xSimFind(xM.sid);if(!s)return null;var e=xM.q[xM.i],cs=xSimCS(s);
+ if(typeof e==='object'){var b=xSimSubV(s.steps[e.t],xM.v);return {s:s,idx:'t'+e.t,trap:e,st:xTrapStep(b,e.ty,cs),cs:cs}}
+ var st=xSimSubV(s.steps[e],xM.v),pv=xM.q[xM.i-1];if(pv&&typeof pv==='object'&&pv.t===e&&st.atc)st.atc=cs+', I say again, '+st.atc.replace(cs+', ','');return {s:s,idx:e,st:st,cs:cs}}
+function xSimPlay(full){var c=xSimCur();if(!c||xM.done)return;var tok=++xM.tok;try{speechSynthesis.cancel()}catch(e){}xHissOff();
+ var seq=[],st=c.st;if(full&&state.simChat&&Math.random()<.75){var p=xChatPair(c.cs);xM.chat=p;seq.push([p[0],{}]);seq.push([p[1],{voice:xVoiceAlt(),pitch:1.15}]);var cb=$('xChatBox');if(cb)cb.innerHTML=xChatHTML()}
+ if(st.atc){if(st.garble){seq.push([st.garble[0],{}]);seq.push(['#burst']);seq.push([st.garble[1],{}])}else seq.push([st.atc,{}])}
+ var i=0;(function nxt(){if(tok!==xM.tok)return;if(i>=seq.length){if(full)xSimTStart();return}var it=seq[i++];if(it[0]==='#burst'){xBurst(1,.3);setTimeout(nxt,1000);return}xRadio(xRadioSpeak(it[0]),it[1],nxt)})()}
+function xSimAtc(){xSimPlay(false)}
+function xChatHTML(){return xM.chat?'<span class="muted small">Na częstotliwości (nie do ciebie)</span><div class="xchat">'+esc(xM.chat[0])+'<br>'+esc(xM.chat[1])+'</div>':''}
+function xSimModel(){var c=xSimCur();if(c){xM.tok++;xRadio(xRadioSpeak(c.st.say),{rate:.9})}}
+// --- answer timer ---
+function xSimTStart(){if(!state.simTimer||xM.res)return;var c=xSimCur();if(!c)return;xM.tLen=Math.round(3+c.st.say.split(' ').length*.45);xM.t0=Date.now();xM.late=false;xM.tUsed=null;clearInterval(xM.tInt);xM.tInt=setInterval(xSimTTick,100);xSimTTick()}
+function xSimTTick(){var el=$('xTbar'),tx=$('xTtxt');if(!el||!xM.t0){clearInterval(xM.tInt);return}var left=xM.tLen-(Date.now()-xM.t0)/1000;
+ if(left<=0){left=0;xM.late=true;clearInterval(xM.tInt);el.parentNode.classList.add('late');if(tx)tx.textContent='⏱ Za wolno! Odpowiedz mimo to.'}else if(tx)tx.textContent='Zacznij mówić: '+left.toFixed(1)+' s';el.style.width=(left/xM.tLen*100)+'%'}
+function xSimTStop(){if(xM.tInt&&!xM.late&&xM.t0){clearInterval(xM.tInt);xM.tInt=null;xM.tUsed=(Date.now()-xM.t0)/1000;var t=$('xTtxt');if(t)t.textContent='✓ Zdążyłeś: '+xM.tUsed.toFixed(1)+' s'}}
+// --- checking & flow ---
 function xSimCheck(text){var c=xSimCur();if(!c)return;text=text!=null?text:($('xSimAns')?$('xSimAns').value:'');if(!String(text).trim()){var m=$('xMicMsg');if(m)m.textContent='Najpierw powiedz albo wpisz komunikat.';return}
- xM.res=xSimCompare(c.st.say,text);xM.res.text=text;xM.scores[c.idx]=Math.max(xM.scores[c.idx]||0,xM.res.score);markAct('m');save();xPageSim()}
+ xSimTStop();clearInterval(xM.tInt);var r=xSimCompare(c.st.say,text);r.text=text;if(state.simTimer&&xM.late){r.late=true;r.score=Math.min(r.score,70)}xM.res=r;
+ if(c.trap&&r.score>=85&&!(xM.scores[c.idx]>=85)){state.simStats||={};state.simStats.traps=(state.simStats.traps||0)+1}
+ xM.scores[c.idx]=Math.max(xM.scores[c.idx]||0,r.score);markAct('m');save();xPageSim()}
 function xSimCheckAlts(text,alts){var c=xSimCur();if(!c)return;var best=text,bs=-1;[text].concat(alts||[]).forEach(function(t){var r=xSimCompare(c.st.say,t).score;if(r>bs){bs=r;best=t}});xSimCheck(best)}
-function xSimNext(){var c=xSimCur();if(!c)return;xM.res=null;xM.hint=false;if(xM.i+1<xM.q.length){xM.i++;xPageSim();window.scrollTo(0,0);setTimeout(xSimAtc,350);return}
- xM.done=true;var avg=Math.round(xM.q.reduce(function(a,i){return a+(xM.scores[i]||0)},0)/xM.q.length);
- state.sim||={};var r=state.sim[c.s.id]||(state.sim[c.s.id]={best:0,runs:0}),prevWeak=r.weak||[];r.runs++;if(xM.full){r.best=Math.max(r.best,avg);r.last=avg}
- r.weak=c.s.steps.map(function(_,i){return i}).filter(function(i){return xM.q.indexOf(i)>=0?(xM.scores[i]||0)<85:prevWeak.indexOf(i)>=0});save();xM.avg=avg;xPageSim();window.scrollTo(0,0)}
-function xSimRetry(){xM.res=null;xPageSim()}
-function xSimExit(){try{speechSynthesis.cancel()}catch(e){}xM={sid:null,i:0,q:[],mode:xM.mode,res:null,scores:{},hint:false};xPageSim()}
+function xSimNext(){var c=xSimCur();if(!c)return;xM.res=null;xM.hint=false;xM.reveal=false;xM.chat=null;xM.late=false;xM.t0=null;clearInterval(xM.tInt);
+ if(xM.i+1<xM.q.length){xM.i++;xPageSim();window.scrollTo(0,0);setTimeout(function(){xSimPlay(true)},350);return}
+ xM.done=true;xM.tok++;var keys=xM.q.map(function(e){return typeof e==='object'?'t'+e.t:e}),avg=Math.round(keys.reduce(function(a,k){return a+(xM.scores[k]||0)},0)/keys.length);
+ state.sim||={};state.simStats||={};if(c.s.custom){state.simStats.custom=(state.simStats.custom||0)+1}else{var r=state.sim[c.s.id]||(state.sim[c.s.id]={best:0,runs:0}),prevWeak=r.weak||[];r.runs++;if(xM.full){r.best=Math.max(r.best,avg);r.last=avg}
+  r.weak=c.s.steps.map(function(_,i){return i}).filter(function(i){return xM.q.indexOf(i)>=0?(xM.scores[i]||0)<85:prevWeak.indexOf(i)>=0})}
+ save();xM.avg=avg;xPageSim();window.scrollTo(0,0)}
+function xSimRetry(){xM.res=null;xM.late=false;xPageSim();if(state.simTimer)setTimeout(xSimTStart,200)}
+function xSimExit(){xM.tok++;try{speechSynthesis.cancel()}catch(e){}xHissOff();clearInterval(xM.tInt);xM={sid:null,i:0,q:[],mode:xM.mode,res:null,scores:{},hint:false,tab:xM.tab||'flights',tok:xM.tok+1};xPageSim()}
 function xSimHint(say){return esc(say).split(' ').map(function(w){return w.replace(/([A-Za-z0-9])([A-Za-z0-9'\-]*)/g,function(_,a,b){return a+b.replace(/[A-Za-z0-9]/g,'·')})}).join(' ')}
-function xPageSim(){var c=xSimCur();state.sim||={};
- if(!c){var tot=0,got=0;XSIM.forEach(function(s){tot+=3;got+=xStars((state.sim[s.id]||{}).best||0)});
-  var h='<div class="hero"><h2>Symulator kokpitu</h2><p>Widzisz sytuację z kabiny, słyszysz kontrolera i mówisz właściwy komunikat. Aplikacja pokazuje słowo po słowie, co powiedziałeś dobrze.</p><div class="xseg">'+[['learn','Nauka – tekst widoczny'],['test','Sprawdzian – bez podpowiedzi']].map(function(o){return '<button class="'+(xM.mode===o[0]?'on':'')+'" onclick="xM.mode=\''+o[0]+'\';xPageSim()">'+o[1]+'</button>'}).join('')+'</div>'+
-   '<label class="xtoggle"><input type="checkbox" '+(state.simRand?'checked':'')+' onchange="state.simRand=this.checked;save()"> Losowe wartości – za każdym razem inne QNH, squawk i wiatr</label><p class="xstarsum">'+xStarStr(Math.min(3,Math.floor(got/tot*3+.0001)))+' zebrane gwiazdki: <b>'+got+'/'+tot+'</b></p></div>';
-  [1,2,3].forEach(function(l){h+='<h3 class="xlvl">'+XLVL[l]+'</h3>';XSIM.filter(function(s){return s.lvl===l}).forEach(function(s){var r=state.sim[s.id],weak=r&&r.weak&&r.weak.length?r.weak:null;
+// --- flight builder ---
+var XAPT=[
+ {n:'Kraków',a:'Krakow',el:791,r:['25','07'],gnd:'121.805',twr:'118.100'},{n:'Warszawa',a:'Warsaw',el:362,r:['29','11','33','15'],gnd:'121.900',twr:'118.300'},
+ {n:'Gdańsk',a:'Gdansk',el:489,r:['29','11'],gnd:'121.775',twr:'118.100'},{n:'Katowice',a:'Katowice',el:994,r:['27','09'],gnd:'121.800',twr:'129.250'},
+ {n:'Poznań',a:'Poznan',el:308,r:['28','10'],gnd:'121.705',twr:'118.425'},{n:'Wrocław',a:'Wroclaw',el:404,r:['29','11'],gnd:'121.950',twr:'120.000'},{n:'Rzeszów',a:'Rzeszow',el:693,r:['27','09'],gnd:'121.775',twr:'126.800'}];
+var XATIS_L='Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Kilo Lima'.split(' ');
+var xB={apt:0,type:'circuit',rwy:'',tod:'day',wx:'clear'};
+function xBuildFlight(){var A=XAPT[xB.apt],R=xB.rwy&&A.r.indexOf(xB.rwy)>=0?xB.rwy:xPick(A.r),cs=(state.simCS||'SP-KTR').toUpperCase(),L=xPick(XATIS_L),hdg=+R*10,el=A.el,HP=xPick(['Alfa','Bravo','Charlie','Delta','Echo'])+' '+xPick(['1','2']),TW=xPick(['Bravo','Charlie','Delta','Foxtrot']),
+  dest=xPick(XAPT.filter(function(x){return x!==A})),night=xB.tod==='night',cl=xB.wx==='cloud',dirs=[['north','November',180],['south','Sierra',0],['east','Echo',270],['west','Whiskey',90]],D=xPick(dirs),side=xPick(['left','right']);
+ function sc(k,ias,alt,h,com,stby,ex){var o={k:k,rwy:R,hp:HP.replace(/^(\w)\w+ /,'$1'),twy:TW.charAt(0),i:{ias:ias,alt:alt,hdg:h,com:com,stby:stby,xpdr:'7000'}};if(night)o.night=1;if(cl&&alt>el+200)o.wx='cloud';return Object.assign(o,ex||{})}
+ var G=A.gnd,T=A.twr,S=[],air=el+1000,pat=Math.round((el+1000)/100)*100;
+ if(xB.type==='circuit'||xB.type==='departure'){
+  S.push({sc:sc('apron',0,el,(hdg+90)%360,G,T),sit:'Płyta w '+A.n+(night?' – lot nocny':'')+'. ATIS '+L+'. '+(xB.type==='circuit'?'Poproś o kołowanie do lotów po kręgu.':'Lecisz VFR do: '+dest.n+'. Poproś o kołowanie.'),say:A.a+' Ground, '+cs+', Cessna 172, at the apron, '+(xB.type==='circuit'?'information '+L+', request taxi for circuits.':'VFR flight to '+dest.a+', information '+L+', request taxi.')});
+  S.push({sc:sc('apron',0,el,(hdg+90)%360,G,T),atc:cs+', taxi to holding point '+HP+', runway '+R+', via '+TW+', QNH {qnh}.',sit:'Powtórz instrukcję kołowania.',say:'Taxi to holding point '+HP+', runway '+R+', via '+TW+', QNH {qnh}, '+cs+'.'});
+  S.push({sc:sc('taxi',0,el,hdg,T,G),sit:'Jesteś przed miejscem oczekiwania '+HP+'. Przejdź na wieżę ('+T+') i zgłoś gotowość.',say:A.a+' Tower, '+cs+', holding point '+HP+', ready for departure.'});
+  S.push({sc:sc('lineup',0,el,hdg,T,G),atc:cs+', runway '+R+', cleared for take-off, wind {wd} degrees {ws} knots.',sit:'Zgoda na start. Potwierdź.',say:'Runway '+R+', cleared for take-off, '+cs+'.'})}
+ if(xB.type==='circuit'){
+  S.push({sc:sc('climb',75,el+500,hdg,T,G),atc:cs+', report downwind.',sit:'Wznosisz się do wysokości kręgu.',say:'Wilco, '+cs+'.'});
+  S.push({sc:sc('downwind',95,pat,(hdg+180)%360,T,G),sit:'Jesteś z wiatrem. Zamelduj się – chcesz lądować z pełnym zatrzymaniem.',say:cs+', downwind runway '+R+', full stop.'});
+  S.push({sc:sc('downwind',95,pat,(hdg+180)%360,T,G),atc:cs+', number 1, report final.',sit:'Jesteś pierwszy do lądowania. Potwierdź.',say:'Number 1, wilco, '+cs+'.'});
+  S.push({sc:sc('final',70,el+600,hdg,T,G,{papi:'wwrr'}),sit:'Jesteś na prostej. Zamelduj się.',say:cs+', final runway '+R+'.'});
+  S.push({sc:sc('final',68,el+400,hdg,T,G,{papi:'wwrr'}),atc:cs+', runway '+R+', cleared to land, wind {wd} degrees {ws} knots.',sit:'Zgoda na lądowanie.',say:'Runway '+R+', cleared to land, '+cs+'.'});
+  S.push({sc:sc('vacate',12,el,hdg,T,G),atc:cs+', vacate via Charlie, contact Ground '+G+'.',sit:'Zjedź z pasa i przejdź na Ground.',say:'Vacate via Charlie, Ground '+G+', '+cs+'.'})}
+ if(xB.type==='departure'){
+  S.push({sc:sc('climb',78,el+700,hdg,T,G),atc:cs+', report leaving the control zone.',sit:'Po starcie wieża prosi o meldunek.',say:'Wilco, '+cs+'.'});
+  S.push({sc:sc('cruise',100,air+1000,hdg,T,'119.450'),sit:'Opuszczasz strefę. Zamelduj i poproś o zmianę częstotliwości.',say:cs+', leaving the control zone, request frequency change.'});
+  S.push({sc:sc('cruise',100,air+1000,hdg,T,'119.450'),atc:cs+', frequency change approved, squawk 7000.',sit:'Zgoda na zmianę częstotliwości.',say:'Frequency change approved, squawk 7000, '+cs+'.'});
+  S.push({sc:sc('cruise',105,3000,hdg,'119.450',T),sit:'Nawiąż łączność z Warsaw Information i poproś o służbę informacji lotniczej.',say:'Warsaw Information, '+cs+', Cessna 172, VFR from '+A.a+' to '+dest.a+', 3000 feet, request flight information service.'});
+  S.push({sc:sc('cruise',105,3000,hdg,'119.450',T),atc:cs+', Warsaw Information, squawk {sq}, QNH {qnh}.',sit:'Powtórz kod i QNH.',say:'Squawk {sq}, QNH {qnh}, '+cs+'.'})}
+ if(xB.type==='arrival'){
+  S.push({sc:sc('cruise',105,el+1700,D[2],T,G),sit:'Lecisz do '+A.n+', 10 mil na '+{north:'północ',south:'południe',east:'wschód',west:'zachód'}[D[0]]+' od lotniska, '+(Math.round((el+1700)/100)*100)+' ft. ATIS '+L+'. Zgłoś się do wieży.',say:A.a+' Tower, '+cs+', Cessna 172, 10 miles '+D[0]+', '+(Math.round((el+1700)/100)*100)+' feet, information '+L+', inbound for landing.'});
+  S.push({sc:sc('cruise',105,el+1700,D[2],T,G),atc:cs+', enter control zone via '+D[1]+', not above '+pat+' feet, QNH {qnh}, report '+D[1]+'.',sit:'Powtórz zezwolenie i potwierdź meldunek.',say:'Enter control zone via '+D[1]+', not above '+pat+' feet, QNH {qnh}, wilco, '+cs+'.'});
+  S.push({sc:sc('cruise',100,pat,D[2],T,G,{apt:1,aptx:200}),sit:'Jesteś nad punktem '+D[1]+'. Zamelduj się.',say:cs+', '+D[1]+', '+pat+' feet.'});
+  S.push({sc:sc('cruise',100,pat,D[2],T,G,{apt:1,aptx:185,apty:16}),atc:cs+', join '+side+' downwind runway '+R+', report final.',sit:'Wejdź w krąg. Powtórz.',say:'Join '+side+' downwind runway '+R+', wilco, '+cs+'.'});
+  S.push({sc:sc('final',70,el+600,hdg,T,G,{papi:'wwrr'}),sit:'Jesteś na prostej. Zamelduj się.',say:cs+', final runway '+R+'.'});
+  S.push({sc:sc('final',68,el+400,hdg,T,G,{papi:'wwrr'}),atc:cs+', runway '+R+', cleared to land, wind {wd} degrees {ws} knots.',sit:'Zgoda na lądowanie.',say:'Runway '+R+', cleared to land, '+cs+'.'});
+  S.push({sc:sc('vacate',12,el,hdg,T,G),atc:cs+', vacate via Charlie, contact Ground '+G+'.',sit:'Zjedź z pasa.',say:'Vacate via Charlie, Ground '+G+', '+cs+'.'})}
+ var tl={circuit:'Krąg',departure:'Wylot do: '+dest.n,arrival:'Przylot'}[xB.type];
+ XSIM=XSIM.filter(function(s){return !s.custom});XSIM.push({id:'custom',custom:1,cs:cs,lvl:0,title:'Kreator: '+A.n+' – '+tl,sub:'pas '+R+(night?' · noc':'')+(cl?' · chmury':''),v:{qnh:'1013',wd:String(hdg).padStart(3,'0'),ws:'6',sq:'4521'},wc:hdg,steps:S});xSimStart('custom')}
+function xPageBuilder(){var A=XAPT[xB.apt],opt=function(arr,cur,fn){return '<div class="xseg xwrap">'+arr.map(function(o){return '<button class="'+(cur===o[0]?'on':'')+'" onclick="'+fn+'=\''+o[0]+'\';xPageSim()">'+o[1]+'</button>'}).join('')+'</div>'};
+ return '<div class="panel xbuilder"><h2>Kreator lotu</h2><p class="muted">Ułóż własny lot. Za każdym razem inne ATIS, drogi kołowania, wiatr i QNH.</p>'+
+ '<h3>Lotnisko</h3><select class="xsel" onchange="xB.apt=+this.value;xB.rwy=\'\';xPageSim()">'+XAPT.map(function(a,i){return '<option value="'+i+'"'+(i===xB.apt?' selected':'')+'>'+esc(a.n)+'</option>'}).join('')+'</select>'+
+ '<h3>Rodzaj lotu</h3>'+opt([['circuit','Krąg'],['departure','Wylot na trasę'],['arrival','Przylot']],xB.type,'xB.type')+
+ '<h3>Pas</h3>'+opt([['','Losowy']].concat(A.r.map(function(r){return [r,r]})),xB.rwy,'xB.rwy')+
+ '<h3>Pora i pogoda</h3>'+opt([['day','☀️ Dzień'],['night','🌙 Noc']],xB.tod,'xB.tod')+' '+opt([['clear','Bezchmurnie'],['cloud','Chmury']],xB.wx,'xB.wx')+
+ '<h3>Twój znak wywoławczy</h3><input class="xsel" id="xCS" value="'+esc(state.simCS||'SP-KTR')+'" maxlength="6" oninput="var v=this.value.toUpperCase();if(/^SP-[A-Z]{3}$/.test(v)){state.simCS=v;save()}" placeholder="SP-KTR"><p class="muted small">Format SP-ABC. Częstotliwości i drogi kołowania są przykładowe – tylko do ćwiczeń, nie do prawdziwych lotów.</p>'+
+ '<p>'+btn('✈️ Leć','xBuildFlight()','xbig')+'</p></div>'}
+// --- page ---
+function xTog(key,label,desc){return '<label class="xtoggle"><input type="checkbox" '+(state[key]?'checked':'')+' onchange="state.'+key+'=this.checked;save();xPageSim()"><span><b>'+label+'</b><small>'+desc+'</small></span></label>'}
+function xSimTabs(){return '<div class="xseg xtabs">'+[['flights','✈️ Loty'],['builder','🛠️ Kreator'],['free','🗣️ Rozmowa'],['desc','🖼️ Obrazki']].map(function(o){return '<button class="'+(xM.tab===o[0]?'on':'')+'" onclick="xM.tab=\''+o[0]+'\';xPageSim()">'+o[1]+'</button>'}).join('')+'</div>'}
+function xSimOpts(){var on=['simRand','simTraps','simTimer','simFx','simChat'].filter(function(k){return state[k]}).length;
+ return '<details class="xopts"><summary>Opcje lotu <span class="muted">('+(on?'włączone: '+on:'wszystkie wyłączone')+')</span></summary>'+
+ xTog('simTraps','⚠️ Pułapki','Kontroler czasem pomyli twój znak, pas albo poda niemożliwe QNH, a komunikat może zagłuszyć trzask. Wychwyć to i poproś o powtórzenie.')+
+ xTog('simTimer','⏱ Na czas','Masz kilka sekund, żeby zacząć mówić – jak w prawdziwym ruchu.')+
+ xTog('simFx','📻 Dźwięk radia','Szum i trzaski przy każdym komunikacie.')+
+ xTog('simChat','👥 Inne samoloty','Na częstotliwości rozmawiają też inne załogi – wyłów swój znak.')+
+ xTog('simRand','🎲 Losowe wartości','QNH, squawk i wiatr za każdym razem inne.')+'</details>'}
+function xPageSim(){state.sim||={};
+ if(typeof xF!=='undefined'&&xF&&xF.active)return xPageFreeRun();if(typeof xD!=='undefined'&&xD&&xD.active)return xPageDescRun();
+ var c=xSimCur();
+ if(!c){var h='<div class="hero"><h2>Symulator kokpitu</h2><p>Widzisz sytuację z kabiny, słyszysz kontrolera i mówisz właściwy komunikat.</p>'+xSimTabs()+'</div>';
+  if(xM.tab==='builder'){$('main').innerHTML=h+xSimOpts()+xPageBuilder();return}
+  if(xM.tab==='free'){$('main').innerHTML=h+xPageFree();return}
+  if(xM.tab==='desc'){$('main').innerHTML=h+xPageDesc();return}
+  var list=XSIM.filter(function(s){return !s.custom}),tot=list.length*3,got=0;list.forEach(function(s){got+=xStars((state.sim[s.id]||{}).best||0)});
+  h+='<div class="panel"><div class="xseg">'+[['learn','Nauka – tekst widoczny'],['test','Sprawdzian – bez podpowiedzi']].map(function(o){return '<button class="'+(xM.mode===o[0]?'on':'')+'" onclick="xM.mode=\''+o[0]+'\';xPageSim()">'+o[1]+'</button>'}).join('')+'</div>'+xSimOpts()+'<p class="xstarsum">'+xStarStr(Math.min(3,Math.floor(got/tot*3+1e-4)))+' zebrane gwiazdki: <b>'+got+'/'+tot+'</b></p></div>';
+  [1,2,3].forEach(function(l){h+='<h3 class="xlvl">'+XLVL[l]+'</h3>';list.filter(function(s){return s.lvl===l}).forEach(function(s){var r=state.sim[s.id],weak=r&&r.weak&&r.weak.length?r.weak:null;
    h+='<div class="panel xsimcard"><div class="xsimthumb">'+xScene(xSimSubV(s.steps[0].sc,s.v))+'</div><div class="xsimtx"><h3>'+esc(s.title)+'</h3><p class="muted">'+esc(s.sub)+' · '+s.steps.length+' '+xPl(s.steps.length,'krok','kroki','kroków')+'</p>'+(r?'<p class="small">'+xStarStr(xStars(r.best))+' najlepszy wynik <b>'+r.best+'%</b> · przeloty: '+r.runs+'</p>':'')+'<div class="row">'+btn(r?'Leć ponownie':'Start','xSimStart(\''+s.id+'\')','')+(weak?btn('Powtórz słabe kroki ('+weak.length+')','xSimStart(\''+s.id+'\','+JSON.stringify(weak)+')'):'')+'</div></div></div>'})});
   $('main').innerHTML=h;return}
- if(xM.done){var avg=xM.avg,stars=xStars(avg),weakNow=xM.q.filter(function(i){return (xM.scores[i]||0)<85});
-  $('main').innerHTML='<div class="hero"><h2>'+(avg>=85?'Lot zakończony ✈️':'Lądowanie zaliczone')+'</h2><p class="xbigstars">'+xStarStr(stars)+'</p><p>'+esc(c.s.title)+(xM.full?'':' · powtórka słabych kroków')+' · średnia zgodność komunikatów: <b>'+avg+'%</b></p></div><div class="panel">'+xM.q.map(function(i){var st=xSimSubV(c.s.steps[i],xM.v),p=xM.scores[i]||0;return '<div class="word"><span>'+esc(st.say)+'</span><b class="'+(p>=85?'ok':p>=60?'pt':'no')+'">'+p+'%</b></div>'}).join('')+
-   '<p class="row">'+(weakNow.length?btn('Powtórz słabe kroki ('+weakNow.length+')',"xSimStart('"+c.s.id+"',"+JSON.stringify(weakNow)+")",''):'')+btn('Leć jeszcze raz',"xSimStart('"+c.s.id+"')",weakNow.length?'secondary':'')+btn('Wybierz inny lot','xM.done=false;xSimExit()','secondary')+'</p></div>';return}
- var st=c.st,SR=!!xSR(),res=xM.res,show=xM.mode==='learn'||res;
+ if(xM.done){var avg=xM.avg,stars=xStars(avg),weakNow=xM.q.filter(function(e){return typeof e!=='object'&&(xM.scores[e]||0)<85}),trapN=xM.q.filter(function(e){return typeof e==='object'}).length,trapOk=xM.q.filter(function(e){return typeof e==='object'&&(xM.scores['t'+e.t]||0)>=85}).length;
+  $('main').innerHTML='<div class="hero"><h2>'+(avg>=85?'Lot zakończony ✈️':'Lądowanie zaliczone')+'</h2><p class="xbigstars">'+xStarStr(stars)+'</p><p>'+esc(c.s.title)+(xM.full?'':' · powtórka słabych kroków')+' · średnia zgodność: <b>'+avg+'%</b>'+(trapN?' · wychwycone pułapki: <b>'+trapOk+'/'+trapN+'</b>':'')+'</p></div><div class="panel">'+
+   xM.q.map(function(e){var k=typeof e==='object'?'t'+e.t:e,st=typeof e==='object'?xTrapStep(xSimSubV(c.s.steps[e.t],xM.v),e.ty,c.cs):xSimSubV(c.s.steps[e],xM.v),p=xM.scores[k]||0;return '<div class="word"><span>'+(typeof e==='object'?'<span class="xtrapchip">⚠ pułapka</span> ':'')+esc(st.say)+'</span><b class="'+(p>=85?'ok':p>=60?'pt':'no')+'">'+p+'%</b></div>'}).join('')+
+   '<p class="row">'+(weakNow.length&&!c.s.custom?btn('Powtórz słabe kroki ('+weakNow.length+')',"xSimStart('"+c.s.id+"',"+JSON.stringify(weakNow)+")",''):'')+btn(c.s.custom?'Nowy lot z kreatora':'Leć jeszcze raz',c.s.custom?'xM.done=false;xBuildFlight()':"xSimStart('"+c.s.id+"')",weakNow.length&&!c.s.custom?'secondary':'')+btn('Wybierz inny lot','xM.done=false;xSimExit()','secondary')+'</p></div>';return}
+ var st=c.st,SR=!!xSR(),res=xM.res,locked=state.simTraps&&st.atc&&!res&&!xM.reveal,show=(xM.mode==='learn'&&!locked)||res;
  $('main').innerHTML='<div class="panel xsim"><div class="row spread"><b>'+esc(c.s.title)+'</b><span class="muted">krok '+(xM.i+1)+'/'+xM.q.length+'</span></div><div class="xprog" style="margin:8px 0 12px"><i style="width:'+Math.round(xM.i/xM.q.length*100)+'%"></i></div>'+
-  '<div class="xscenebox">'+xScene(st.sc)+'</div><p class="xsit">'+esc(st.sit)+'</p>'+
+  '<div class="xscenebox">'+xScene(st.sc)+'</div><p class="xsit">'+esc(st.sit)+'</p><div id="xChatBox">'+xChatHTML()+'</div>'+
   (st.atc?'<div class="xatcrow"><span class="muted small">Kontroler</span><div class="xatc">'+esc(st.atc)+'</div>'+btn('▶ Odsłuchaj','xSimAtc()')+'</div>':'')+
-  '<div class="xsaybox"><span class="muted small">'+(st.atc?'Ty odpowiadasz':'Ty mówisz')+'</span>'+(show?'<div class="xsay">'+(res?res.marks.map(function(m){return '<span class="w '+(m.ok?'ok':m.part?'pt':'no')+'">'+esc(m.w)+'</span>'}).join(' '):esc(st.say))+'</div>'+btn('🔊 Posłuchaj wzoru','xSimModel()'):
-   (xM.hint?'<div class="xsay xhint">'+xSimHint(st.say)+'</div>':'<div class="xsay muted">Sprawdzian: powiedz komunikat bez podpowiedzi.</div>'+btn('💡 Podpowiedź','xM.hint=true;xPageSim()')))+'</div>'+
-  (st.tip&&(xM.mode==='learn'||res)?'<details class="xtip"'+(res&&res.score<85?' open':'')+'><summary>Dlaczego tak?</summary><p>'+esc(st.tip)+'</p></details>':'')+
-  (res?'<div class="note"><b>'+(res.score>=85?'✓ Świetnie – '+res.score+'%':res.score>=60?'Prawie – '+res.score+'%':'Spróbuj jeszcze raz – '+res.score+'%')+'</b><br><small>Usłyszałem: „'+esc(res.text)+'”</small>'+(res.score<85?'<br><small>Czerwone słowa pominąłeś lub przekręciłeś.</small>':'')+'</div><p class="row">'+btn(xM.i+1<xM.q.length?'Dalej ▶':'Zakończ lot','xSimNext()','')+btn('Powtórz krok','xSimRetry()')+'</p>':
-   (SR?'<div style="text-align:center"><button id="xMicBtn" class="xmic" onclick="xMic(\'xMicBtn\',\'xSimAns\',xSimCheckAlts)" aria-label="Mów">🎤</button><div id="xMicMsg" class="muted small">Stuknij i powiedz komunikat</div></div>':'<p id="xMicMsg" class="muted small">Ta przeglądarka nie rozpoznaje mowy – wpisz komunikat.</p>')+
-   '<textarea id="xSimAns" class="xans" style="min-height:64px" placeholder="'+(SR?'…albo wpisz tutaj':'Wpisz komunikat')+'"></textarea><p class="row spread">'+btn('Sprawdź','xSimCheck()','')+'<span class="row">'+btn('Pomiń','xSimNext()')+btn('Wyjdź','xSimExit()')+'</span></p>')+'</div>'}
+  '<div class="xsaybox"><span class="muted small">'+(st.atc?'Ty odpowiadasz':'Ty mówisz')+'</span>'+
+   (show?'<div class="xsay">'+(res?res.marks.map(function(m){return '<span class="w '+(m.ok?'ok':m.part?'pt':'no')+'">'+esc(m.w)+'</span>'}).join(' '):esc(st.say))+'</div>'+btn('🔊 Posłuchaj wzoru','xSimModel()'):
+    locked&&xM.mode==='learn'?'<div class="xsay muted">⚠️ Pułapki włączone – sprawdź, czy komunikat kontrolera ma sens. Wzór zobaczysz po odpowiedzi.</div>'+btn('Pokaż wzór','xM.reveal=true;xPageSim()'):
+    (xM.hint?'<div class="xsay xhint">'+xSimHint(st.say)+'</div>':'<div class="xsay muted">Sprawdzian: powiedz komunikat bez podpowiedzi.</div>'+btn('💡 Podpowiedź','xM.hint=true;xPageSim()')))+
+   (state.simTimer&&!res?'<div class="xtimer2"><i id="xTbar" style="width:100%"></i></div><div id="xTtxt" class="muted small">Czekaj na kontrolera…</div>':'')+'</div>'+
+  (st.tip&&((xM.mode==='learn'&&!locked)||res)?'<details class="xtip"'+(res&&(res.score<85||c.trap)?' open':'')+'><summary>'+(c.trap&&res?'To była pułapka!':'Dlaczego tak?')+'</summary><p>'+esc(st.tip)+'</p></details>':'')+
+  (res?'<div class="note"><b>'+(res.score>=85?'✓ Świetnie – '+res.score+'%':res.score>=60?'Prawie – '+res.score+'%':'Spróbuj jeszcze raz – '+res.score+'%')+'</b>'+(res.late?' <span class="xtrapchip">⏱ za wolno – maks. 70%</span>':'')+'<br><small>Usłyszałem: „'+esc(res.text)+'”</small>'+(res.score<85?'<br><small>Czerwone słowa pominąłeś lub przekręciłeś.</small>':'')+'</div><p class="row">'+btn(xM.i+1<xM.q.length?'Dalej ▶':'Zakończ lot','xSimNext()','')+btn('Powtórz krok','xSimRetry()')+'</p>':
+   (SR?'<div style="text-align:center"><button id="xMicBtn" class="xmic" onclick="xSimTStop();xMic(\'xMicBtn\',\'xSimAns\',xSimCheckAlts)" aria-label="Mów">🎤</button><div id="xMicMsg" class="muted small">Stuknij i powiedz komunikat</div></div>':'<p id="xMicMsg" class="muted small">Ta przeglądarka nie rozpoznaje mowy – wpisz komunikat.</p>')+
+   '<textarea id="xSimAns" class="xans" style="min-height:64px" oninput="xSimTStop()" placeholder="'+(SR?'…albo wpisz tutaj':'Wpisz komunikat')+'"></textarea><p class="row spread">'+btn('Sprawdź','xSimCheck()','')+'<span class="row">'+btn('Pomiń','xSimNext()')+btn('Wyjdź','xSimExit()')+'</span></p>')+'</div>'}
+var xRM8=renderMain;renderMain=function(){if(page!=='sim'){xM.tok=(xM.tok||0)+1;xHissOff();clearInterval(xM.tInt)}xRM8()};
 // progress page: simulator summary
-var xProgress1=progress;progress=function(){xProgress1();state.sim||={};var rows=XSIM.map(function(s){var r=state.sim[s.id];return '<div class="word"><span>'+esc(s.title)+'</span><b>'+(r?xStarStr(xStars(r.best))+' '+r.best+'%':'<span class="muted">jeszcze nie</span>')+'</b></div>'}).join('');
+var xProgress1=progress;progress=function(){xProgress1();state.sim||={};var rows=XSIM.filter(function(s){return !s.custom}).map(function(s){var r=state.sim[s.id];return '<div class="word"><span>'+esc(s.title)+'</span><b>'+(r?xStarStr(xStars(r.best))+' '+r.best+'%':'<span class="muted">jeszcze nie</span>')+'</b></div>'}).join('');
  $('main').insertAdjacentHTML('beforeend','<div class="panel" style="margin-top:15px"><h3>🛩️ Symulator kokpitu</h3>'+rows+'<p>'+btn('Otwórz symulator',"navigate('sim')",'')+'</p></div>')};
+// ===== Free conversation with ATC + picture description (ICAO-style speaking) =====
+var XFREE=[
+ {id:'bird',sc:{k:'climb',birds:1,i:{ias:80,alt:1400,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, Krakow Tower, say nature of your problem.',sit:'Po starcie uderzyłeś w ptaka. Szyba jest pęknięta, silnik pracuje normalnie. Chcesz wrócić i wylądować.',g:[['uderzenie ptaka','bird'],['szyba','windscreen|windshield|window|glass'],['pęknięta / uszkodzona','crack|broken|damage'],['silnik pracuje normalnie','engine'],['powrót / lądowanie','return|land|back|come back']],model:'SP-KTR, we had a bird strike after take-off, the windscreen is cracked but the engine is running normally. Request to return and land.'},
+ {id:'storm',sc:{k:'cruise',wx:'storm',i:{ias:100,alt:3000,hdg:90,com:'128.880',stby:'119.450'}},atc:'SP-KTR, describe the weather ahead of you.',sit:'Przed tobą burza z piorunami, ciemne chmury, ulewny deszcz, widzialność spada. Chcesz ominąć ją od północy.',g:[['burza / pioruny','thunder|storm|lightning|cumulonimbus|\\bcb\\b'],['deszcz','rain|shower'],['chmury','cloud'],['widzialność','visib'],['ominięcie od północy','north']],model:'SP-KTR, there is a thunderstorm ahead with dark clouds, lightning and heavy rain, visibility is decreasing. Request to deviate north of the storm.'},
+ {id:'sick',sc:{k:'cruise',i:{ias:105,alt:3500,hdg:200,com:'118.100',stby:'121.805'}},atc:'SP-KTR, say nature of the medical problem.',sit:'Pasażer (ok. 60 lat) zemdlał, oddycha, ale nie reaguje. Po wylądowaniu potrzebna jest karetka.',g:[['pasażer','passenger'],['nieprzytomny / zemdlał','unconscious|faint|passed out|not respond|collaps'],['oddycha','breath'],['wiek ok. 60','60'],['karetka / pomoc medyczna','ambulance|medical|doctor|paramedic']],model:'SP-KTR, one passenger, about 60 years old, has fainted. He is breathing but not responding. Request an ambulance on arrival.'},
+ {id:'fuel',sc:{k:'cruise',i:{ias:100,alt:2500,hdg:40,com:'119.450',stby:'121.500'}},atc:'SP-KTR, say fuel remaining and endurance.',sit:'W zbiornikach masz 40 litrów paliwa. Wystarczy na 1 godzinę i 20 minut lotu.',g:[['40 litrów','\\b40\\b'],['litry','lit'],['1 godzina','\\b1\\b.{0,6}hour|one hour|hour'],['20 minut','\\b20\\b.{0,8}min']],model:'SP-KTR, fuel remaining 40 litres, endurance 1 hour 20 minutes.'},
+ {id:'whereami',sc:{k:'lost',i:{ias:100,alt:2500,hdg:180,com:'119.450',stby:'121.500'}},atc:'SP-KTR, say what you can see below you.',sit:'Pod sobą widzisz dużą rzekę i most kolejowy, po prawej miasto z dwoma kominami. Lecisz kursem 180 na 2500 ft.',g:[['rzeka','river'],['most','bridge'],['kolej','rail|train'],['miasto po prawej','town|city'],['kominy','chimne|stack'],['kurs 180','180'],['2500 ft','2500']],model:'SP-KTR, I can see a large river with a railway bridge below me, and a town with two chimneys on my right. Heading 180, 2500 feet.'},
+ {id:'deer',sc:{k:'final',deer:1,vehicle:1,papi:'wwrr',i:{ias:68,alt:500,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, say again, what do you see on the runway?',sit:'Na pasie widzisz sarnę i pojazd obsługi lotniska. Odchodzisz na drugi krąg.',g:[['zwierzę / sarna','deer|animal'],['pojazd','vehicle|car|truck'],['na pasie','runway'],['odejście na drugi krąg','go around|going around|goaround']],model:'SP-KTR, there is a deer and an airport vehicle on the runway. Going around.'},
+ {id:'oil',sc:{k:'taxi',rwy:'25',hp:'A1',i:{ias:0,alt:790,hdg:250,com:'121.805',stby:'118.100'}},atc:'SP-KTR, say reason for the delay.',sit:'Na miejscu oczekiwania zapaliła się kontrolka niskiego ciśnienia oleju. Chcesz wrócić na płytę i sprawdzić silnik.',g:[['ciśnienie oleju','oil'],['kontrolka / ostrzeżenie','light|warning|indication|low'],['powrót na płytę','apron|stand|parking|return|back'],['sprawdzenie silnika','check|inspect|look at'],['silnik','engine']],model:'SP-KTR, we have a low oil pressure warning light. Request to taxi back to the apron to check the engine.'},
+ {id:'alt',sc:{k:'cruise',wx:'cloud',i:{ias:100,alt:3000,hdg:90,com:'128.880',stby:'118.425'}},atc:'SP-KTR, confirm your intentions.',sit:'Masz awarię alternatora. Akumulator wystarczy na ok. 30 minut. Chcesz lądować na najbliższym lotnisku – w Poznaniu.',g:[['alternator / prąd','alternator|electric|generator'],['akumulator','battery'],['30 minut','\\b30\\b'],['lądowanie w Poznaniu','poznan|nearest'],['zamiar: lądowanie','land|divert']],model:'SP-KTR, we have an alternator failure, the battery will last about 30 minutes. We intend to land at Poznan, the nearest airfield.'},
+ {id:'ice',sc:{k:'cruise',wx:'snow',i:{ias:95,alt:4000,hdg:300,com:'128.880',stby:'118.425'}},atc:'SP-KTR, report flight conditions.',sit:'Na skrzydłach osadza się lód, temperatura –2°C, lecisz w chmurze na 4000 ft. Chcesz zejść do 2500 ft, gdzie jest cieplej.',g:[['oblodzenie','ice|icing'],['w chmurze','cloud|imc'],['temperatura –2','minus 2|-2|2 degrees|two degrees'],['zniżanie','descen|lower|down'],['2500 ft','2500']],model:'SP-KTR, we are in cloud at 4000 feet with ice building up on the wings, outside temperature minus 2 degrees. Request descent to 2500 feet.'},
+ {id:'door',sc:{k:'climb',i:{ias:75,alt:1300,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, say problem.',sit:'W czasie wznoszenia otworzyły się drzwi pasażera. Samolot leci normalnie i jest sterowny. Chcesz wrócić i wylądować.',g:[['drzwi','door'],['otwarte','open'],['samolot sterowny / normalnie','control|normal|ok|fine|stable'],['powrót i lądowanie','return|land|back']],model:'SP-KTR, the passenger door has opened in the climb. The aircraft is controllable and flying normally. Request to return and land.'}
+];
+var XDESC=[
+ {id:'storm',sc:{k:'apron',wx:'storm',i:{ias:0,alt:790,hdg:250,com:'121.805',stby:'118.100'}},sit:'Burza nad lotniskiem',g:[['burza','storm|thunder|lightning'],['chmury','cloud'],['deszcz','rain'],['ryzyko (turbulencja, uskok wiatru, grad)','turbulen|wind shear|windshear|hail|danger|risk'],['decyzja (czekam / odwołuję / opóźniam)','wait|delay|cancel|postpone|not take off|stay']],model:'I can see a thunderstorm over the airport. There are dark cumulonimbus clouds, lightning and heavy rain. It would be dangerous to take off because of turbulence, wind shear and possibly hail. I would wait on the ground until the storm has passed.'},
+ {id:'birds',sc:{k:'lineup',birds:1,rwy:'25',i:{ias:0,alt:790,hdg:250,com:'118.100',stby:'121.805'}},sit:'Ptaki nad pasem przed startem',g:[['ptaki','bird|flock'],['pas / przed samolotem','runway|ahead|front'],['ryzyko zderzenia / silnik / szyba','strike|collision|hit|engine|windscreen'],['informacja do wieży','tower|inform|report|tell'],['czekanie','wait|hold|delay']],model:'I am lined up on runway 25 and I can see a large flock of birds over the runway ahead. A bird strike could damage the engine or the windscreen. I would inform the tower and wait until the birds have gone.'},
+ {id:'fog',sc:{k:'final',wx:'fog',papi:'wwrr',i:{ias:70,alt:900,hdg:250,com:'118.100',stby:'121.805'}},sit:'Mgła na podejściu',g:[['mgła','fog|mist'],['słaba widzialność','visib|cannot see|can\'t see|hardly'],['pas niewidoczny','runway'],['odejście / lotnisko zapasowe','go around|divert|alternate|another airport'],['przepisy VFR','vfr|minim']],model:'I am on final approach but there is thick fog and the visibility is very poor. I can hardly see the runway, so it is below VFR minima. I would go around and divert to an alternate airport with better weather.'},
+ {id:'snow',sc:{k:'taxi',wx:'snow',rwy:'25',hp:'A1',i:{ias:0,alt:790,hdg:250,com:'121.805',stby:'118.100'}},sit:'Śnieg na drodze kołowania',g:[['śnieg','snow'],['ślisko / hamowanie','slippery|braking|ice|icy|contamin'],['powoli','slow|careful'],['odladzanie / oblodzenie','de-ic|deic|ice|icing|frost'],['raport o stanie pasa','runway condition|report|braking action']],model:'It is snowing and the taxiway is covered with snow, so it is slippery and braking action may be poor. I would taxi slowly and carefully, check the wings for ice and ask the tower for the runway condition report before departure.'},
+ {id:'deer',sc:{k:'final',deer:1,papi:'wwrr',i:{ias:68,alt:500,hdg:250,com:'118.100',stby:'121.805'}},sit:'Zwierzę na pasie podczas podejścia',g:[['zwierzę','deer|animal'],['na pasie','runway'],['odejście na drugi krąg','go around|going around'],['informacja do wieży','tower|inform|report|tell'],['zagrożenie','collision|danger|hit|accident']],model:'I am on short final and there is a deer on the runway. Landing would be dangerous because I could hit the animal. I would go around immediately and inform the tower so they can clear the runway.'},
+ {id:'night',sc:{k:'final',night:1,papi:'wwwr',i:{ias:72,alt:1000,hdg:250,com:'118.100',stby:'121.805'}},sit:'Nocne podejście – PAPI: 3 białe, 1 czerwona',g:[['noc','night|dark'],['światła pasa','light'],['PAPI','papi'],['trochę za wysoko','high|above'],['korekta (zniżanie, moc)','descend|reduce|power|correct|steeper']],model:'This is a night approach. I can see the runway edge lights and the green threshold lights. The PAPI shows three white and one red light, so I am slightly too high. I would reduce power a little and descend to get back on the correct glide path.'},
+ {id:'smoke',sc:{k:'smoke',i:{ias:100,alt:2500,hdg:360,com:'118.100',stby:'121.805',xpdr:'7700'}},sit:'Dym w kabinie',g:[['dym','smoke'],['kabina','cabin|cockpit'],['MAYDAY / sytuacja awaryjna','mayday|emergency'],['lista kontrolna / wyłączenie','checklist|switch off|turn off|master|vents|ventilat'],['najbliższe lądowanie','land|nearest|immediate']],model:'There is smoke in the cockpit, which is a real emergency. I would declare MAYDAY, follow the smoke checklist, switch off the electrical equipment and open the vents, and land at the nearest airport as soon as possible.'},
+ {id:'traffic',sc:{k:'traffic',i:{ias:105,alt:3500,hdg:110,com:'128.880',stby:'118.425'}},sit:'Inny samolot blisko na tej samej wysokości',g:[['inny samolot','aircraft|traffic|plane'],['pozycja (godzina, odległość)','o\'?clock|right|left|mile'],['ta sama wysokość / blisko','same|level|close|near'],['unik (zakręt, zniżanie)','turn|avoid|descend|climb|evasive'],['informacja do kontrolera','atc|controller|inform|report']],model:'I can see another aircraft at my 2 o\'clock, quite close and at about the same level. There is a risk of collision. I would turn away to avoid it and report the traffic to the controller.'}
+];
+function xTalkScore(text,g,cs){var raw=String(text||'').toLowerCase(),n=xNorm(text),groups=g.concat(cs?[['znak wywoławczy','ktr|k t r|kilo tango romeo']]:[]);
+ var res=groups.map(function(x){var re=new RegExp(x[1],'i');return {l:x[0],ok:re.test(raw)||re.test(n)}});var hit=res.filter(function(r){return r.ok}).length;return {items:res,score:Math.round(hit/res.length*100),words:raw.split(/\s+/).filter(Boolean).length}}
+// long, continuous dictation that appends to the text box
+var xRecL=null;
+function xMicLong(btnId,areaId){var SR=xSR();if(!SR)return;var b=$(btnId);if(xRecL){try{xRecL.stop()}catch(e){}return}
+ var r=new SR();r.lang='en-GB';r.interimResults=true;r.continuous=true;var base=($(areaId)||{}).value||'';try{speechSynthesis.cancel()}catch(e){}
+ r.onresult=function(ev){var t='';for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript+' ';var a=$(areaId);if(a)a.value=(base?base.trim()+' ':'')+t.trim()};
+ r.onerror=function(ev){var m=$('xMicMsg');if(m)m.textContent=ev.error==='not-allowed'?'Brak zgody na mikrofon – wpisz odpowiedź.':'Rozpoznawanie mowy przerwane – stuknij ponownie albo wpisz.'};
+ r.onend=function(){xRecL=null;var bb=$(btnId);if(bb){bb.classList.remove('on');bb.textContent='🎤'}};xRecL=r;try{r.start();if(b){b.classList.add('on');b.textContent='■'}}catch(e){xRecL=null}}
+function xMicLongStop(){if(xRecL){try{xRecL.abort()}catch(e){}xRecL=null}}
+var xF={active:false},xD={active:false};
+function xPageFree(){state.talkStats||={};var done=state.talkStats.freeIds||{};
+ return '<div class="panel"><h2>Wolna rozmowa z kontrolerem</h2><p class="muted">Kontroler zadaje nietypowe pytanie. Nie ma gotowej frazy – odpowiadasz własnymi słowami, a aplikacja sprawdza, czy przekazałeś najważniejsze informacje. Tak wygląda część egzaminu ICAO.</p></div>'+
+ XFREE.map(function(f,i){var d=done[f.id];return '<div class="panel xsimcard"><div class="xsimthumb">'+xScene(f.sc)+'</div><div class="xsimtx"><h3>'+esc(f.atc.replace(/^SP-KTR, (Krakow Tower, )?/,''))+'</h3><p class="muted small">'+esc(f.sit)+'</p>'+(d!=null?'<p class="small">Najlepiej: <b>'+d+'%</b></p>':'')+btn(d!=null?'Jeszcze raz':'Odpowiedz','xFreeStart('+i+')','')+'</div></div>'}).join('')}
+function xFreeStart(i){xF={active:true,i:i,res:null};xACtx();xPageSim();window.scrollTo(0,0);setTimeout(function(){xRadio(xRadioSpeak(XFREE[i].atc),{})},400)}
+function xFreeCheck(){var f=XFREE[xF.i],t=($('xFAns')||{}).value||'';if(!t.trim()){$('xMicMsg').textContent='Najpierw powiedz albo wpisz odpowiedź.';return}xMicLongStop();xF.res=xTalkScore(t,f.g,true);xF.res.text=t;
+ state.talkStats||={};state.talkStats.free=(state.talkStats.free||0)+1;var d=state.talkStats.freeIds||(state.talkStats.freeIds={});d[f.id]=Math.max(d[f.id]||0,xF.res.score);markAct('m');save();xPageSim()}
+function xPageFreeRun(){var f=XFREE[xF.i],r=xF.res,SR=!!xSR();
+ $('main').innerHTML='<div class="panel xsim"><div class="row spread"><b>🗣️ Wolna rozmowa</b><span class="muted">'+(xF.i+1)+'/'+XFREE.length+'</span></div><div class="xscenebox" style="margin-top:10px">'+xScene(f.sc)+'</div><p class="xsit">'+esc(f.sit)+'</p>'+
+ '<div class="xatcrow"><span class="muted small">Kontroler</span><div class="xatc">'+esc(f.atc)+'</div>'+btn('▶ Odsłuchaj',"xRadio(xRadioSpeak(XFREE[xF.i].atc),{})")+'</div>'+
+ (r?'<div class="xsaybox"><span class="muted small">Twoja odpowiedź · '+r.words+' słów</span><p>„'+esc(r.text)+'”</p><ul class="xcheck">'+r.items.map(function(x){return '<li class="'+(x.ok?'ok':'no')+'">'+(x.ok?'✓ ':'✗ ')+esc(x.l)+'</li>'}).join('')+'</ul></div><div class="note"><b>'+(r.score>=80?'✓ Kontroler wie wszystko, co trzeba – '+r.score+'%':r.score>=50?'Część informacji przekazana – '+r.score+'%':'Brakuje ważnych informacji – '+r.score+'%')+'</b></div>'+
+  '<details class="xtip" open><summary>Przykładowa odpowiedź</summary><p>'+esc(f.model)+'</p>'+btn('🔊 Posłuchaj',"xRadio(XFREE[xF.i].model.replace(/SP-KTR/g,'Sierra Papa Kilo Tango Romeo'),{rate:.9})")+'</details><p class="row">'+(xF.i+1<XFREE.length?btn('Następne pytanie ▶','xFreeStart('+(xF.i+1)+')',''):'')+btn('Spróbuj jeszcze raz','xF.res=null;xPageSim()')+btn('Lista pytań','xF={active:false};xPageSim()','secondary')+'</p>':
+ '<div class="xsaybox"><span class="muted small">Odpowiedz własnymi słowami (po angielsku). Zacznij od znaku wywoławczego.</span>'+(SR?'<div style="text-align:center;margin-top:8px"><button id="xMicBtn" class="xmic" onclick="xMicLong(\'xMicBtn\',\'xFAns\')" aria-label="Mów">🎤</button><div id="xMicMsg" class="muted small">Stuknij, mów, stuknij ■ żeby skończyć</div></div>':'<p id="xMicMsg" class="muted small">Wpisz odpowiedź.</p>')+'<textarea id="xFAns" class="xans" placeholder="SP-KTR, …"></textarea></div><p class="row spread">'+btn('Sprawdź','xFreeCheck()','')+btn('Wyjdź','xMicLongStop();xF={active:false};xPageSim()')+'</p>')+'</div>'}
+function xPageDesc(){state.talkStats||={};var done=state.talkStats.descIds||{};
+ return '<div class="panel"><h2>Opisz obrazek</h2><p class="muted">Na egzaminie ICAO dostajesz zdjęcie i opisujesz sytuację. Powiedz: co widzisz, co może się stać i co zrobisz jako pilot. Mów co najmniej 30–40 sekund.</p></div>'+
+ XDESC.map(function(d,i){var b=done[d.id];return '<div class="panel xsimcard"><div class="xsimthumb">'+xScene(d.sc)+'</div><div class="xsimtx"><h3>'+esc(d.sit)+'</h3>'+(b!=null?'<p class="small">Najlepiej: <b>'+b+'%</b></p>':'')+btn(b!=null?'Opisz jeszcze raz':'Opisz','xDescStart('+i+')','')+'</div></div>'}).join('')}
+function xDescStart(i){xD={active:true,i:i,res:null,t0:Date.now()};xPageSim();window.scrollTo(0,0)}
+function xDescCheck(){var d=XDESC[xD.i],t=($('xDAns')||{}).value||'';if(!t.trim()){$('xMicMsg').textContent='Najpierw powiedz albo wpisz opis.';return}xMicLongStop();xD.res=xTalkScore(t,d.g,false);xD.res.text=t;
+ state.talkStats||={};state.talkStats.desc=(state.talkStats.desc||0)+1;var m=state.talkStats.descIds||(state.talkStats.descIds={});m[d.id]=Math.max(m[d.id]||0,xD.res.score);markAct('m');save();xPageSim()}
+function xPageDescRun(){var d=XDESC[xD.i],r=xD.res,SR=!!xSR();
+ var lenMsg=r?(r.words>=50?'Świetna długość wypowiedzi.':r.words>=25?'Dobra długość – spróbuj dodać szczegóły (dlaczego? co dalej?).':'Za krótko – na egzaminie mów pełnymi zdaniami, co najmniej 3–4 zdania.'):'';
+ $('main').innerHTML='<div class="panel xsim"><div class="row spread"><b>🖼️ Opisz obrazek</b><span class="muted">'+(xD.i+1)+'/'+XDESC.length+'</span></div><div class="xscenebox" style="margin-top:10px">'+xScene(d.sc)+'</div>'+
+ '<div class="xatc" style="margin-top:12px">Describe what you can see. What could happen next? What would you do as the pilot?</div><p class="muted small">Podpowiedź: '+esc(d.sit)+'</p>'+
+ (r?'<div class="xsaybox"><span class="muted small">Twój opis · '+r.words+' słów</span><p>„'+esc(r.text)+'”</p><ul class="xcheck">'+r.items.map(function(x){return '<li class="'+(x.ok?'ok':'no')+'">'+(x.ok?'✓ ':'✗ ')+esc(x.l)+'</li>'}).join('')+'</ul></div><div class="note"><b>Treść: '+r.score+'%</b><br><small>'+lenMsg+'</small></div>'+
+  '<details class="xtip" open><summary>Przykładowy opis</summary><p>'+esc(d.model)+'</p>'+btn('🔊 Posłuchaj','xTTS(XDESC[xD.i].model,{rate:.9})')+'</details><p class="row">'+(xD.i+1<XDESC.length?btn('Następny obrazek ▶','xDescStart('+(xD.i+1)+')',''):'')+btn('Spróbuj jeszcze raz','xD.res=null;xPageSim()')+btn('Lista obrazków','xD={active:false};xPageSim()','secondary')+'</p>':
+ '<div class="xsaybox">'+(SR?'<div style="text-align:center"><button id="xMicBtn" class="xmic" onclick="xMicLong(\'xMicBtn\',\'xDAns\')" aria-label="Mów">🎤</button><div id="xMicMsg" class="muted small">Stuknij, opisz obrazek, stuknij ■ żeby skończyć</div></div>':'<p id="xMicMsg" class="muted small">Wpisz opis.</p>')+'<textarea id="xDAns" class="xans" placeholder="I can see…"></textarea></div><p class="row spread">'+btn('Sprawdź','xDescCheck()','')+btn('Wyjdź','xMicLongStop();xD={active:false};xPageSim()')+'</p>')+'</div>'}
+var xRM9=renderMain;renderMain=function(){if(page!=='sim')xMicLongStop();xRM9()};
+// ===== Weather: ATIS listening, METAR & TAF decoding =====
+var XICAO=['EPKK','EPWA','EPGD','EPKT','EPPO','EPWR','EPRZ'];
+var XWXP={'-SHRA':['lekki przelotny deszcz','light rain showers'],'RA':['deszcz','rain'],'+RA':['silny deszcz','heavy rain'],'TSRA':['burza z deszczem','thunderstorm with rain'],'BR':['zamglenie','mist'],'FG':['mgła','fog'],'-SN':['lekki śnieg','light snow'],'DZ':['mżawka','drizzle'],'-RA':['lekki deszcz','light rain']};
+var XCOV={FEW:['1–2/8 nieba (nieliczne)','few'],SCT:['3–4/8 nieba (rozproszone)','scattered'],BKN:['5–7/8 nieba (poprzerywane)','broken'],OVC:['8/8 nieba (całkowite)','overcast']};
+var XVISL={9999:'10 km lub więcej',6000:'6 km',4000:'4000 m',2000:'2000 m',800:'800 m',300:'300 m'};
+function xRnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function xP2(n){return String(n).padStart(2,'0')}
+function xTmp(t){return (t<0?'M':'')+xP2(Math.abs(t))}
+function xGenWx(){var ai=xRnd(0,XAPT.length-1),A=XAPT[ai],type=xPick(['fair','fair','shower','mist','fog','storm','snow']),d=new Date(),day=d.getUTCDate(),hh=d.getUTCHours(),mm=xPick([0,20,30,50]),R=xPick(A.r),rh=+R*10;
+ var w={ai:ai,A:A,icao:XICAO[ai],type:type,day:day,hh:hh,mm:mm,R:R,wd:((Math.round((rh+xRnd(-30,30))/10)*10)+360)%360||360,ws:xRnd(3,14),g:0,vrb:false,vis:9999,wx:'',cl:[],cavok:false,t:0,td:0,q:xRnd(998,1030),trend:'NOSIG'};
+ if(type==='fair'){if(Math.random()<.5){w.cavok=true}else w.cl=[['FEW',xRnd(25,45)]];w.t=xRnd(8,24);w.td=w.t-xRnd(4,10)}
+ if(type==='shower'){w.vis=xPick([9999,6000]);w.wx='-SHRA';w.cl=[['SCT',xRnd(18,30)],['BKN',xRnd(40,60)]];w.t=xRnd(8,18);w.td=w.t-xRnd(2,5);w.trend='TEMPO 4000 SHRA'}
+ if(type==='mist'){w.vis=xPick([4000,2000]);w.wx='BR';w.cl=[['BKN',xRnd(6,12)]];w.ws=xRnd(2,6);w.t=xRnd(3,12);w.td=w.t-1;w.trend='BECMG 6000'}
+ if(type==='fog'){w.vis=xPick([800,300]);w.wx='FG';w.cl=[['OVC',xRnd(2,4)]];w.vrb=true;w.ws=xRnd(1,3);w.t=xRnd(-2,8);w.td=w.t;w.trend='NOSIG'}
+ if(type==='storm'){w.vis=xPick([6000,4000]);w.wx='TSRA';w.cl=[['FEW',xRnd(25,35),'CB'],['BKN',xRnd(40,60)]];w.ws=xRnd(10,18);w.g=w.ws+xRnd(10,15);w.t=xRnd(18,28);w.td=w.t-xRnd(3,7);w.trend='TEMPO 2000 +TSRA'}
+ if(type==='snow'){w.vis=xPick([4000,2000]);w.wx='-SN';w.cl=[['OVC',xRnd(8,15)]];w.t=xRnd(-6,0);w.td=w.t-xRnd(1,3);w.trend='NOSIG'}
+ w.L=xPick(XATIS_L);return w}
+function xMetar(w){var s='METAR '+w.icao+' '+xP2(w.day)+xP2(w.hh)+xP2(w.mm)+'Z '+(w.vrb?'VRB':String(w.wd).padStart(3,'0'))+xP2(w.ws)+(w.g?'G'+xP2(w.g):'')+'KT ';
+ if(w.cavok)s+='CAVOK ';else{s+=String(w.vis).padStart(4,'0')+' '+(w.wx?w.wx+' ':'')+w.cl.map(function(c){return c[0]+String(c[1]).padStart(3,'0')+(c[2]||'')}).join(' ')+' '}
+ return s+xTmp(w.t)+'/'+xTmp(w.td)+' Q'+w.q+' '+w.trend}
+function xAtisText(w){var vis=w.vis===9999?'10 kilometres or more':w.vis>=1000?(w.vis/1000)+' thousand metres':w.vis+' metres';
+ var sky=w.cavok?'CAVOK':'visibility '+vis+', '+(w.wx?XWXP[w.wx][1]+', ':'')+'clouds '+w.cl.map(function(c){return XCOV[c[0]][1]+' '+(c[1]*100)+' feet'+(c[2]?' cumulonimbus':'')}).join(', ');
+ var tr={NOSIG:'no significant change'}[w.trend]||(w.trend.indexOf('TEMPO')===0?'temporarily '+(w.wx==='TSRA'?'thunderstorm':'rain showers'):'becoming visibility 6 kilometres');
+ return w.A.a+' information '+w.L+', time '+xP2(w.hh)+xP2(w.mm)+', runway in use '+w.R+', wind '+(w.vrb?'variable':String(w.wd).padStart(3,'0')+' degrees')+' '+w.ws+' knots'+(w.g?' gusting '+w.g+' knots':'')+', '+sky+', temperature '+(w.t<0?'minus '+(-w.t):w.t)+', dew point '+(w.td<0?'minus '+(-w.td):w.td)+', QNH '+w.q+', '+tr+'. Acknowledge information '+w.L+' on first contact.'}
+function xAtisSpeak(t){return xRadioSpeak(t.replace(/time (\d{4})/,function(_,n){return 'time '+xSayD(n)}).replace(/temperature (\d+)/,function(_,n){return 'temperature '+n.split('').map(function(c){return XD[c]}).join(' ')}).replace(/dew point (\d+)/,function(_,n){return 'dew point '+n.split('').map(function(c){return XD[c]}).join(' ')}).replace(/minus (\d+)/g,function(_,n){return 'minus '+n.split('').map(function(c){return XD[c]}).join(' ')}).replace(/(\d+) thousand metres/,function(_,n){return XD[n]+' thousand metres'}).replace(/(\d{3}) metres/,function(_,n){return XD[n.charAt(0)]+' hundred metres'}).replace(/ (\d{1,2}) knots/g,function(_,n){return ' '+(n.length>1?xSayD(n):XD[n])+' knots'}))}
+// --- METAR questions ---
+function xShuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function xMcq(q,ok,wrong){var o=[ok];wrong.forEach(function(w){if(o.indexOf(w)<0&&o.length<4)o.push(w)});return {q:q,ok:ok,opts:xShuf(o)}}
+function xMetarQs(w){var Q=[],wdS=String(w.wd).padStart(3,'0');
+ Q.push(xMcq('Kiedy wydano raport?',w.day+'. dzień miesiąca, '+xP2(w.hh)+':'+xP2(w.mm)+' UTC',[w.day+'. dzień, '+xP2(w.hh)+':'+xP2(w.mm)+' czasu lokalnego',xP2(w.hh)+'. dzień, '+xP2(w.day)+':'+xP2(w.mm)+' UTC',w.day+'. dzień, '+xP2(w.mm)+':'+xP2(w.hh)+' UTC']));
+ Q.push(xMcq('Jaki jest wiatr?',(w.vrb?'zmienny':'z kierunku '+wdS+'°')+', '+w.ws+' kt'+(w.g?', w porywach '+w.g+' kt':''),[(w.vrb?'z kierunku 360°':'z kierunku '+String((w.wd+180)%360||360).padStart(3,'0')+'°')+', '+w.ws+' kt','z kierunku '+wdS+'°, '+w.ws+' m/s',(w.vrb?'zmienny':'z kierunku '+wdS+'°')+', '+(w.ws*10)+' kt']));
+ if(w.cavok)Q.push(xMcq('Co oznacza CAVOK?','widzialność 10 km lub więcej, brak chmur poniżej 5000 ft i CB, brak zjawisk',['całkowite zachmurzenie','widzialność poniżej 5 km','lotnisko zamknięte']));
+ else{Q.push(xMcq('Jaka jest widzialność?',XVISL[w.vis],Object.keys(XVISL).filter(function(k){return +k!==w.vis}).map(function(k){return XVISL[k]}).slice(0,4)));
+  if(w.wx)Q.push(xMcq('Co oznacza „'+w.wx+'”?',XWXP[w.wx][0],Object.keys(XWXP).filter(function(k){return k!==w.wx}).map(function(k){return XWXP[k][0]})));
+  var c=w.cl[w.cl.length-1];Q.push(xMcq('Co oznacza „'+c[0]+String(c[1]).padStart(3,'0')+'”?',XCOV[c[0]][0]+', podstawa '+(c[1]*100)+' ft',[XCOV[c[0]][0]+', podstawa '+(c[1]*10)+' ft',XCOV[c[0]][0]+', podstawa '+(c[1]*1000)+' ft',XCOV[c[0]==='OVC'?'FEW':'OVC'][0]+', podstawa '+(c[1]*100)+' ft']))}
+ Q.push(xMcq('Temperatura i punkt rosy?',w.t+'°C, punkt rosy '+w.td+'°C',[(-w.t)+'°C, punkt rosy '+(-w.td)+'°C',w.td+'°C, punkt rosy '+w.t+'°C',w.t+'°F, punkt rosy '+w.td+'°F']));
+ Q.push(xMcq('Jakie jest QNH?',w.q+' hPa',[(w.q+10)+' hPa',String(w.q).split('').reverse().join('')+' hPa',w.q+' inHg']));
+ Q.push(xMcq('Co oznacza końcówka „'+w.trend+'”?',w.trend==='NOSIG'?'brak istotnych zmian w ciągu najbliższych 2 godzin':w.trend.indexOf('TEMPO')===0?'okresowo (krótko) możliwe pogorszenie':'pogoda stopniowo się zmieni (poprawi)',['brak sygnału z lotniska','prognoza na 24 godziny','lotnisko bez kontroli ruchu']));
+ return xShuf(Q).slice(0,5)}
+// --- TAF ---
+function xGenTaf(){var w=xGenWx(),d=w.day,d2=d+1,v=xPick([[12,12],[6,6]]),t1=(v[0]+xRnd(2,4))%24,t2=t1+xRnd(3,5),b1=xRnd(0,3),p1=b1+xRnd(1,3);
+ var s='TAF '+w.icao+' '+xP2(d)+xP2((v[0]+23-1)%24)+'00Z '+xP2(d)+xP2(v[0])+'/'+xP2(d2)+xP2(v[1])+' '+String(w.wd).padStart(3,'0')+xP2(w.ws)+'KT 9999 SCT0'+xRnd(30,45)+' TEMPO '+xP2(d)+xP2(t1)+'/'+xP2(d)+xP2(t2)+' 4000 -SHRA BKN014 BECMG '+xP2(d2)+xP2(b1)+'/'+xP2(d2)+xP2(b1+2)+' VRB03KT 2000 BR PROB30 '+xP2(d2)+xP2(p1)+'/'+xP2(d2)+xP2(p1+3)+' 0400 FG';
+ var Q=[xMcq('Okres ważności prognozy?','od '+d+'. dnia '+xP2(v[0])+':00 do '+d2+'. dnia '+xP2(v[1])+':00 UTC',['od '+xP2(v[0])+':00 do '+xP2(v[1])+':00 tego samego dnia','od '+d+'. do '+d2+'. dnia, cały czas lokalny','tylko na najbliższe 2 godziny']),
+  xMcq('Co prognozuje „TEMPO '+xP2(d)+xP2(t1)+'/'+xP2(d)+xP2(t2)+' 4000 -SHRA BKN014”?','okresowo między '+xP2(t1)+' a '+xP2(t2)+' UTC: widzialność 4000 m, lekki przelotny deszcz, 5–7/8 chmur na 1400 ft',['przez cały dzień: widzialność 4 km i deszcz','od '+xP2(t1)+' UTC na stałe: śnieg i chmury na 14000 ft','okresowo: burza i chmury na 140 ft']),
+  xMcq('Co oznacza „BECMG '+xP2(d2)+xP2(b1)+'/'+xP2(d2)+xP2(b1+2)+' VRB03KT 2000 BR”?','stopniowo między '+xP2(b1)+' a '+xP2(b1+2)+' UTC zmiana na: wiatr zmienny 3 kt, widzialność 2000 m, zamglenie',['na chwilę: silny wiatr i mgła','po '+xP2(b1+2)+' UTC lotnisko zostanie zamknięte','wiatr 300° 3 kt i deszcz']),
+  xMcq('Co oznacza „PROB30 … 0400 FG”?','30% szans na mgłę z widzialnością 400 m',['mgła na pewno, widzialność 30 m','30 minut mgły','widzialność 4000 m w zamgleniu'])];
+ return {s:s,qs:Q}}
+// --- page ---
+var xW={tab:'atis'};
+function xPageWx(){state.wxStats||={};var S=state.wxStats,t=xW.tab;
+ var h='<div class="hero"><h2>Pogoda lotnicza</h2><p>Słuchanie ATIS, czytanie METAR i TAF – za każdym razem nowe dane.</p><div class="xseg xtabs">'+[['atis','🎧 ATIS'],['metar','📄 METAR'],['taf','🗓️ TAF'],['ref','📘 Ściągawka']].map(function(o){return '<button class="'+(t===o[0]?'on':'')+'" onclick="xW.tab=\''+o[0]+'\';xW.cur=null;xPageWx()">'+o[1]+'</button>'}).join('')+'</div></div>';
+ if(t==='ref'){$('main').innerHTML=h+xWxRef();return}
+ if(t==='atis'){var w=xW.cur||(xW.cur=xGenWx(),xW.ans=null,xW.plays=0,xW.cur);
+  var f=function(id,l,inp){return '<label class="xfield"><span>'+l+'</span>'+inp+'</label>'},sel=function(id,arr){return '<select id="'+id+'" class="xsel"><option value="">—</option>'+arr.map(function(o){return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'}).join('')+'</select>'},num=function(id){return '<input id="'+id+'" class="xsel" inputmode="numeric" autocomplete="off">'};
+  var r=xW.ans;h+='<div class="panel"><h2>Odsłuchaj ATIS – '+esc(w.A.n)+'</h2><p class="muted">Posłuchaj nagrania i uzupełnij dane jak przed lotem. Możesz odtworzyć kilka razy.</p><p>'+btn('▶ Odtwórz ATIS'+(xW.plays?' ('+xW.plays+')':''),'xAtisPlay()','xbig')+'</p>'+
+   (r?'<ul class="xcheck">'+r.items.map(function(x){return '<li class="'+(x.ok?'ok':'no')+'">'+(x.ok?'✓ ':'✗ ')+esc(x.l)+': <b>'+esc(x.v)+'</b>'+(x.ok?'':' <span class="muted">(wpisałeś: '+esc(x.u||'—')+')</span>')+'</li>'}).join('')+'</ul><div class="note"><b>Wynik: '+r.ok+'/'+r.items.length+'</b></div><details class="xtip" open><summary>Tekst ATIS</summary><p class="xmono">'+esc(xAtisText(w))+'</p><p class="xmono muted">'+esc(xMetar(w))+'</p></details><p>'+btn('Nowy ATIS','xW.cur=null;xPageWx()','')+'</p>':
+   '<div class="xform">'+f('aL','Litera ATIS',sel('aL',XATIS_L.map(function(x){return [x,x]})))+f('aR','Pas w użyciu',num('aR'))+f('aWd','Wiatr – kierunek (°)',num('aWd'))+f('aWs','Wiatr – prędkość (kt)',num('aWs'))+
+   f('aV','Widzialność',sel('aV',Object.keys(XVISL).map(function(k){return [k,XVISL[k]]})))+f('aX','Zjawiska',sel('aX',[['none','brak']].concat(Object.keys(XWXP).map(function(k){return [k,XWXP[k][0]]}))))+
+   f('aT','Temperatura (°C)',num('aT'))+f('aTd','Punkt rosy (°C)',num('aTd'))+f('aQ','QNH (hPa)',num('aQ'))+'</div><p>'+btn('Sprawdź','xAtisCheck()','')+'</p>')+'</div><p class="muted small">Ukończone ATIS: '+(S.atis||0)+' · bezbłędne: '+(S.atisOk||0)+'</p>';$('main').innerHTML=h;return}
+ if(t==='metar'||t==='taf'){if(!xW.cur){if(t==='metar'){var w2=xGenWx();xW.cur={s:xMetar(w2),qs:xMetarQs(w2)}}else xW.cur=xGenTaf();xW.pick={}}
+  var C=xW.cur,all=Object.keys(xW.pick).length===C.qs.length;
+  h+='<div class="panel"><h2>'+(t==='metar'?'Odczytaj METAR':'Odczytaj TAF')+'</h2><div class="xmetar">'+esc(C.s)+'</div>'+C.qs.map(function(q,i){var p=xW.pick[i];return '<div class="xq"><b>'+(i+1)+'. '+esc(q.q)+'</b><div class="xopts2">'+q.opts.map(function(o,j){var cls=p==null?'':o===q.ok?'ok':p===j?'no':'';return '<button class="xopt '+cls+'" '+(p!=null?'disabled':'')+' onclick="xWxPick('+i+','+j+')">'+esc(o)+'</button>'}).join('')+'</div></div>'}).join('')+
+   (all?'<div class="note"><b>Wynik: '+C.qs.filter(function(q,i){return q.opts[xW.pick[i]]===q.ok}).length+'/'+C.qs.length+'</b></div>':'')+'<p>'+btn(t==='metar'?'Nowy METAR':'Nowy TAF','xW.cur=null;xPageWx()',all?'':'secondary')+'</p></div><p class="muted small">Poprawne odpowiedzi METAR: '+(S.metarOk||0)+' · TAF: '+(S.tafOk||0)+'</p>';$('main').innerHTML=h}}
+function xAtisPlay(){var w=xW.cur;if(!w)return;xW.plays=(xW.plays||0)+1;var b=document.querySelector('.xbig');if(b)b.textContent='▶ Odtwórz ATIS ('+xW.plays+')';xACtx();xRadio(xAtisSpeak(xAtisText(w)),{rate:.9})}
+function xAtisCheck(){var w=xW.cur,g=function(id){return (($(id)||{}).value||'').trim()},n=function(v){return v===''?NaN:+String(v).replace(',','.').replace(/^[-–−]/,'-')};
+ var items=[['Litera',w.L,g('aL'),g('aL')===w.L],['Pas',w.R,g('aR'),g('aR').replace(/^0/,'')===w.R.replace(/^0/,'')],['Wiatr – kierunek',w.vrb?'zmienny (VRB)':String(w.wd).padStart(3,'0')+'°',g('aWd'),w.vrb?(g('aWd')===''||/vrb|zm/i.test(g('aWd'))):n(g('aWd'))===w.wd],['Wiatr – prędkość',w.ws+' kt'+(w.g?' (porywy '+w.g+')':''),g('aWs'),n(g('aWs'))===w.ws],
+  ['Widzialność',XVISL[w.vis],XVISL[g('aV')],+g('aV')===w.vis],['Zjawiska',w.wx?XWXP[w.wx][0]:'brak',g('aX')==='none'?'brak':(XWXP[g('aX')]||[''])[0],(g('aX')||'none')===(w.wx||'none')],['Temperatura',w.t+'°C',g('aT'),n(g('aT'))===w.t],['Punkt rosy',w.td+'°C',g('aTd'),n(g('aTd'))===w.td],['QNH',w.q+' hPa',g('aQ'),n(g('aQ'))===w.q]].map(function(x){return {l:x[0],v:x[1],u:x[2],ok:x[3]}});
+ var ok=items.filter(function(x){return x.ok}).length;xW.ans={items:items,ok:ok};state.wxStats||={};state.wxStats.atis=(state.wxStats.atis||0)+1;if(ok===items.length)state.wxStats.atisOk=(state.wxStats.atisOk||0)+1;markAct('w');save();xPageWx();window.scrollTo(0,0)}
+function xWxPick(i,j){if(xW.pick[i]!=null)return;xW.pick[i]=j;var q=xW.cur.qs[i];if(q.opts[j]===q.ok){state.wxStats||={};var k=xW.tab==='metar'?'metarOk':'tafOk';state.wxStats[k]=(state.wxStats[k]||0)+1}markAct('w');save();xPageWx()}
+function xWxRef(){var row=function(a,b){return '<tr><td class="xmono">'+a+'</td><td>'+b+'</td></tr>'};
+ return '<div class="panel"><h2>Ściągawka METAR / TAF</h2><table class="xref">'+row('041450Z','4. dzień miesiąca, 14:50 UTC')+row('24008KT','wiatr z 240°, 8 węzłów')+row('24015G25KT','wiatr 240°, 15 kt, porywy 25 kt')+row('VRB03KT','wiatr zmienny, 3 kt')+row('9999','widzialność 10 km lub więcej')+row('4000','widzialność 4000 m')+row('CAVOK','widzialność ≥10 km, brak chmur poniżej 5000 ft i CB, brak zjawisk')+
+ row('FEW / SCT / BKN / OVC','1–2 / 3–4 / 5–7 / 8 ósmych nieba')+row('BKN014','5–7/8, podstawa 1400 ft (× 100 ft)')+row('CB / TCU','cumulonimbus / cumulus wypiętrzony')+row('- / +','słabe / silne zjawisko')+row('RA SN DZ','deszcz, śnieg, mżawka')+row('SH, TS','przelotny, burza')+row('BR / FG','zamglenie (≥1000 m) / mgła (<1000 m)')+row('12/06, M02/M05','temperatura / punkt rosy (M = minus)')+row('Q1016','QNH 1016 hPa')+
+ row('NOSIG','brak istotnych zmian w ciągu 2 h')+row('BECMG','stopniowa zmiana')+row('TEMPO','okresowe zmiany (krótkie)')+row('PROB30','prawdopodobieństwo 30%')+row('0412/0512','TAF ważny od 4. dnia 12:00 do 5. dnia 12:00 UTC')+'</table></div>'}
+// ===== My words, reminders, badges, audio (car) mode, new pages =====
+// --- my words: own flashcards inside the repetition schedule ---
+function xMyInject(){(state.myWords||[]).forEach(function(w){WORDS5['u:'+w.id]={en:w.en,pl:w.pl,cloze:'',kind:'mine'}})}
+var xWordTag0=wordTag5;wordTag5=function(k){return WORDS5[k]&&WORDS5[k].kind==='mine'?'⭐ Moje słowa':xWordTag0(k)};
+function xLookupPl(en){en=String(en||'').trim().toLowerCase();if(!en)return '';var k=Object.keys(WORDS5).find(function(k){return WORDS5[k].en&&WORDS5[k].en.toLowerCase()===en});return k?WORDS5[k].pl:''}
+function xMyAdd(){var en=($('mwEn')||{}).value||'',pl=($('mwPl')||{}).value||'';en=en.trim();pl=pl.trim();var m=$('mwMsg');if(!en||!pl){if(m)m.textContent='Wpisz słowo po angielsku i po polsku.';return}
+ state.myWords||=[];if(state.myWords.some(function(w){return w.en.toLowerCase()===en.toLowerCase()})){if(m)m.textContent='To słowo już jest na liście.';return}
+ var id=Date.now().toString(36);state.myWords.unshift({id:id,en:en,pl:pl,t:xISO()});WORDS5['u:'+id]={en:en,pl:pl,cloze:'',kind:'mine'};state.srs['u:'+id]={due:xTD(),ivl:0,ef:2.5,reps:0,lapses:0};state.pendingWord='';save();xBadgeCheck();xPageWords();xNav()}
+function xMyDel(id){state.myWords=(state.myWords||[]).filter(function(w){return w.id!==id});delete state.srs['u:'+id];delete WORDS5['u:'+id];save();xPageWords();xNav()}
+function xPageWords(){var L=state.myWords||[],pw=state.pendingWord||'',td=xTD();
+ $('main').innerHTML='<div class="hero"><h2>Moje słowa</h2><p>Dodaj słowa, które sprawiają ci trudność. Trafią do powtórek fiszek i wrócą wtedy, kiedy zaczniesz je zapominać.</p></div>'+
+ '<div class="panel"><h3>Dodaj słowo</h3><div class="xform"><label class="xfield"><span>Po angielsku</span><input id="mwEn" class="xsel" value="'+esc(pw)+'" autocomplete="off" oninput="var p=$(\'mwPl\');if(p&&!p.dataset.t){p.value=xLookupPl(this.value)}"></label><label class="xfield"><span>Po polsku</span><input id="mwPl" class="xsel" value="'+esc(xLookupPl(pw))+'" autocomplete="off" oninput="this.dataset.t=1"></label></div><p class="row">'+btn('⭐ Dodaj','xMyAdd()','')+'<span id="mwMsg" class="muted small"></span></p><p class="muted small">Wskazówka: w dowolnym miejscu aplikacji zaznacz angielskie słowo palcem – pojawi się przycisk „Dodaj do moich słów”.</p></div>'+
+ '<div class="panel"><div class="row spread"><h3 style="margin:0">Lista ('+L.length+')</h3>'+(L.length?btn('🔁 Powtórz teraz',"navigate('srs')",''):'')+'</div>'+(L.length?L.map(function(w){var c=state.srs['u:'+w.id],due=c?c.due-td:0;return '<div class="word"><span><b>'+esc(w.en)+'</b> – '+esc(w.pl)+'<br><small class="muted">'+(due<=0?'do powtórki dziś':'następna powtórka za '+due+' '+xPl(due,'dzień','dni','dni'))+'</small></span><span class="row"><button class="secondary" onclick="speak(\''+esc(w.en).replace(/'/g,"\\'")+'\')" aria-label="Wymowa">🔊</button><button class="secondary" onclick="xMyDel(\''+w.id+'\')" aria-label="Usuń">✕</button></span></div>'}).join(''):'<p class="muted">Jeszcze nic tu nie ma.</p>')+'</div>'}
+// floating "add selected word" button
+var xSelT=null;document.addEventListener('selectionchange',function(){clearTimeout(xSelT);xSelT=setTimeout(function(){var s=window.getSelection(),t=s?String(s).trim():'',b=$('xAddSel');
+ var ok=t.length>=2&&t.length<=40&&/^[A-Za-z][A-Za-z '\-]*$/.test(t)&&s.anchorNode&&$('main').contains(s.anchorNode)&&page!=='words';
+ if(!ok){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='xAddSel';b.className='xaddsel';document.body.appendChild(b)}b.textContent='⭐ Dodaj „'+t+'” do moich słów';b.onmousedown=function(e){e.preventDefault()};b.onclick=function(){state.pendingWord=t;b.remove();navigate('words')}},350)});
+// --- badges ---
+function xActSum(k){return Object.keys(state.act||{}).reduce(function(a,d){return a+((state.act[d]||{})[k]||0)},0)}
+var XBADGES=[
+ ['first','🛫','Pierwszy dzień','Ukończ pierwszą lekcję',function(){return completed()>=1}],
+ ['streak7','🔥','Tydzień w powietrzu','Ucz się 7 dni z rzędu',function(){return (state.bestStreak||0)>=7}],
+ ['streak30','🏆','Miesiąc bez przerwy','30 dni z rzędu',function(){return (state.bestStreak||0)>=30}],
+ ['srs100','🔁','100 powtórek','Powtórz 100 fiszek',function(){return xActSum('s')>=100}],
+ ['rb50','🎧','50 readbacków','Zrób 50 readbacków ATC',function(){return xActSum('r')>=50}],
+ ['words100','📚','Słownik 100','Opanuj 100 słów',function(){return ALL5.filter(mastered5).length>=100}],
+ ['mayday','🆘','Pierwszy MAYDAY','Ukończ lot „Dym w kabinie”',function(){return ((state.sim||{}).smoke||{}).runs>=1}],
+ ['night','🌙','Nocny lot','Ukończ lot nocny z PAN PAN',function(){return ((state.sim||{}).engine||{}).runs>=1}],
+ ['allsim','🗺️','Wszystkie trasy','Ukończ wszystkie 8 lotów',function(){return XSIM.filter(function(s){return !s.custom}).every(function(s){return ((state.sim||{})[s.id]||{}).runs>=1})}],
+ ['stars','⭐','Mistrz radia','3 gwiazdki we wszystkich lotach',function(){return XSIM.filter(function(s){return !s.custom}).every(function(s){return ((state.sim||{})[s.id]||{}).best>=90})}],
+ ['traps','👂','Czujne ucho','Wychwyć 10 pułapek',function(){return ((state.simStats||{}).traps||0)>=10}],
+ ['builder','🛠️','Własna trasa','Ukończ lot z kreatora',function(){return ((state.simStats||{}).custom||0)>=1}],
+ ['free','🗣️','Swobodna rozmowa','Odpowiedz na 5 nietypowych pytań',function(){return ((state.talkStats||{}).free||0)>=5}],
+ ['desc','🖼️','Narrator','Opisz 5 obrazków',function(){return ((state.talkStats||{}).desc||0)>=5}],
+ ['atis','📻','Słuchacz ATIS','5 bezbłędnych ATIS',function(){return ((state.wxStats||{}).atisOk||0)>=5}],
+ ['metar','🌦️','Meteorolog','20 poprawnych odpowiedzi METAR/TAF',function(){var w=state.wxStats||{};return (w.metarOk||0)+(w.tafOk||0)>=20}],
+ ['exam','⏱️','Egzamin próbny','Ukończ symulację egzaminu',function(){return (state.exams||[]).length>=1}],
+ ['mine','💎','Kolekcjoner','Dodaj 10 własnych słów',function(){return (state.myWords||[]).length>=10}],
+ ['car','🚗','W drodze','Przesłuchaj 30 komunikatów w trybie audio',function(){return (state.carN||0)>=30}]];
+function xBadgeCheck(){state.badges||={};var nw=[];XBADGES.forEach(function(b){if(state.badges[b[0]])return;var ok=false;try{ok=b[4]()}catch(e){}if(ok){state.badges[b[0]]=xISO();nw.push(b)}});if(nw.length){save();nw.forEach(function(b,i){setTimeout(function(){xToast(b[1]+' Nowa odznaka: <b>'+esc(b[2])+'</b>')},i*3800)})}}
+function xToast(html){var t=document.createElement('div');t.className='xtoast';t.innerHTML=html;document.body.appendChild(t);setTimeout(function(){t.classList.add('on')},20);setTimeout(function(){t.classList.remove('on');setTimeout(function(){t.remove()},400)},3400)}
+function xBadgesHTML(){state.badges||={};var n=Object.keys(state.badges).length;return '<div class="panel" style="margin-top:15px"><div class="row spread"><h3 style="margin:0">🏅 Odznaki</h3><b>'+n+'/'+XBADGES.length+'</b></div><div class="xbadges">'+XBADGES.map(function(b){var d=state.badges[b[0]];return '<div class="xbadge '+(d?'on':'')+'" title="'+esc(b[3])+'"><span class="i">'+b[1]+'</span><b>'+esc(b[2])+'</b><small>'+esc(d?'zdobyta '+date(d):b[3])+'</small></div>'}).join('')+'</div></div>'}
+var xMarkAct0=markAct;markAct=function(k,n){xMarkAct0(k,n);setTimeout(function(){xBadgeCheck();xRemSync()},0)};
+var xSimNext11=xSimNext;xSimNext=function(){xSimNext11();if(xM.done)setTimeout(xBadgeCheck,600)};
+var xProgress2=progress;progress=function(){xBadgeCheck();xProgress2();$('main').insertAdjacentHTML('beforeend',xBadgesHTML())};
+var xToday11=xPageToday;xPageToday=function(){xToday11();state.badges||={};var r=document.querySelector('#main .xrow');if(r)r.insertAdjacentHTML('beforeend','<button class="xchip xchipbtn" onclick="navigate(\'progress\')">🏅 <b>'+Object.keys(state.badges).length+'</b>/'+XBADGES.length+' odznak</button>')};
+// --- reminders: calendar file (works everywhere) + background notification where supported ---
+function xRemICS(){var t=(state.remTime||'19:00').split(':'),d=new Date();if(d.getHours()*60+d.getMinutes()>=+t[0]*60+ +t[1])d.setDate(d.getDate()+1);
+ var ds=d.getFullYear()+xP2(d.getMonth()+1)+xP2(d.getDate()),now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ICAO Flight Academy//PL','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:icao-daily-'+Date.now()+'@helloicao','DTSTAMP:'+now,'DTSTART:'+ds+'T'+xP2(+t[0])+xP2(+t[1])+'00','DURATION:PT30M','RRULE:FREQ=DAILY;UNTIL=20270314T235900Z','SUMMARY:✈️ ICAO – codzienna nauka','DESCRIPTION:Powtórki fiszek\\, readbacki i symulator. '+location.href.split('#')[0],'URL:'+location.href.split('#')[0],'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Czas na angielski lotniczy ✈️','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ downloadBlob(new Blob([ics],{type:'text/calendar'}),'ICAO-przypomnienie.ics')}
+function xRemSupported(){return 'serviceWorker' in navigator&&'Notification' in window&&'periodicSync' in ServiceWorkerRegistration.prototype}
+async function xRemSync(){try{if(!state.remOn||!('caches' in window))return;var c=await caches.open('icao-meta');await c.put('./__reminder',new Response(JSON.stringify({on:!!state.remOn,time:state.remTime||'19:00',last:state.act&&state.act[xISO()]?xISO():'',due:xSrsCounts().total})))}catch(e){}}
+async function xRemToggle(on){var m=$('remMsg');if(!on){state.remOn=false;save();try{var r=await navigator.serviceWorker.ready;if(r.periodicSync)await r.periodicSync.unregister('icao-daily')}catch(e){}if(m)m.textContent='Powiadomienia wyłączone.';return}
+ if(!xRemSupported()){if(m)m.textContent='Ten telefon/przeglądarka nie pozwala aplikacjom internetowym na powiadomienia w tle. Użyj przycisku „Dodaj do kalendarza” – działa wszędzie.';var cb=$('remOn');if(cb)cb.checked=false;return}
+ try{var p=await Notification.requestPermission();if(p!=='granted'){if(m)m.textContent='Brak zgody na powiadomienia.';$('remOn').checked=false;return}var reg=await navigator.serviceWorker.ready;await reg.periodicSync.register('icao-daily',{minInterval:6*3600*1000});state.remOn=true;save();await xRemSync();if(m)m.textContent='Włączone. Telefon sam wybiera dokładny moment, więc przypomnienie może przyjść z opóźnieniem – kalendarz jest dokładniejszy.'}
+ catch(e){if(m)m.textContent='Nie udało się włączyć powiadomień (zainstaluj aplikację z ikoną na ekranie głównym). Użyj kalendarza.';var c2=$('remOn');if(c2)c2.checked=false}}
+var xSettings11=xPageSettings;xPageSettings=function(){xSettings11();var sup=xRemSupported();
+ $('main').insertAdjacentHTML('beforeend','<div class="panel"><h2>Przypomnienie o nauce</h2><p>Codziennie o wybranej godzinie.</p><label class="xfield" style="max-width:200px"><span>Godzina</span><input type="time" id="remTime" class="xsel" value="'+esc(state.remTime||'19:00')+'" onchange="state.remTime=this.value;save();xRemSync()"></label>'+
+ '<p class="row">'+btn('📅 Dodaj do kalendarza','xRemICS()','')+'</p><p class="muted small">Pobierze się plik wydarzenia – otwórz go, a telefon doda codzienne przypomnienie z alarmem (do dnia egzaminu). Działa na iPhonie i Androidzie.</p>'+
+ '<label class="xtoggle"><input type="checkbox" id="remOn" '+(state.remOn?'checked':'')+' onchange="xRemToggle(this.checked)"><span><b>🔔 Powiadomienia z aplikacji</b><small>'+(sup?'Gdy danego dnia jeszcze nie ćwiczyłeś. Działa w zainstalowanej aplikacji na Androidzie (Chrome).':'Niedostępne w tej przeglądarce – użyj kalendarza.')+'</small></span></label><p id="remMsg" class="muted small"></p></div>')};
+// --- audio (car) mode ---
+var xCar={on:false,src:'sim',pause:5,pl:true,n:0,cur:null,tok:0,lock:null};
+function xCarItem(){var s=xCar.src;
+ if(s==='sim'){var sc=xPick(XSIM.filter(function(x){return !x.custom})),st=xSimSubV(xPick(sc.steps),sc.v);return {pl:st.sit,atc:st.atc,ans:st.say,label:sc.title}}
+ if(s==='rb'){var it=xGenItem(xPick([1,2,2,3]));return {pl:'Powtórz instrukcję kontrolera.',atc:it.atc,ans:it.model,label:'Readback'}}
+ var keys=s==='mine'?(state.myWords||[]).map(function(w){return 'u:'+w.id}):Object.keys(xIntroduced());if(!keys.length)keys=ALL5.slice(0,200);var k=xPick(keys),w=WORDS5[k];return {pl:w.pl,ask:'Jak to powiedzieć po angielsku?',ans:w.en,ex:w.cloze?w.cloze.replace('___',w.en):'',label:s==='mine'?'Moje słowa':'Słownictwo',vocab:1}}
+function xCarSay(seq,tok,done){var i=0;(function nx(){if(tok!==xCar.tok)return;if(i>=seq.length)return done();var it=seq[i++];if(it.wait){setTimeout(nx,it.wait*1000);return}if(it.beep){xBeep();setTimeout(nx,350);return}if(it.show){xCar.stage=it.show;xCarUI();nx();return}
+ if(it.radio)xRadio(xRadioSpeak(it.t),{rate:.9},nx);else xTTS(it.t,it.o||{},nx)})()}
+function xCarNext(){if(!xCar.on)return;var tok=++xCar.tok,it=xCarItem();xCar.cur=it;xCar.stage='q';xCarUI();var seq=[];
+ if(xCar.pl&&it.pl)seq.push({t:it.pl,o:{lang:'pl-PL',rate:1}});if(it.ask&&xCar.pl)seq.push({t:it.ask,o:{lang:'pl-PL',rate:1}});if(it.atc)seq.push({t:it.atc,radio:1});
+ seq.push({beep:1},{wait:xCar.pause},{show:'a'});if(it.vocab){seq.push({t:it.ans,o:{rate:.85}});if(it.ex)seq.push({wait:.5},{t:it.ex,o:{rate:.9}})}else seq.push({t:it.ans,radio:1});seq.push({wait:1.8});
+ xCarSay(seq,tok,function(){xCar.n++;state.carN=(state.carN||0)+1;if(xCar.n%5===0){markAct('c',5);save()}xCarNext()})}
+async function xCarStart(){xCar.on=true;xCar.n=0;xACtx();try{if('wakeLock' in navigator)xCar.lock=await navigator.wakeLock.request('screen')}catch(e){}
+ try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'ICAO – tryb audio',artist:'ICAO Flight Academy'});navigator.mediaSession.setActionHandler('pause',xCarStop);navigator.mediaSession.setActionHandler('nexttrack',xCarSkip)}}catch(e){}xCarNext()}
+function xCarStop(){xCar.on=false;xCar.tok++;try{speechSynthesis.cancel()}catch(e){}xHissOff();try{if(xCar.lock)xCar.lock.release()}catch(e){}xCar.lock=null;if(page==='car')xPageCar()}
+function xCarSkip(){if(!xCar.on)return;try{speechSynthesis.cancel()}catch(e){}xCarNext()}
+function xCarUI(){var el=$('xCarNow');if(!el)return;var it=xCar.cur;if(!it){el.innerHTML='<p class="muted">Naciśnij Start. Aplikacja mówi sytuację, kontroler nadaje, a po sygnale masz czas na odpowiedź. Potem usłyszysz wzór.</p>';return}
+ el.innerHTML='<div class="muted small">'+esc(it.label)+' · '+(xCar.n+1)+'</div><p class="xcarq">'+esc(it.pl||'')+'</p>'+(it.atc?'<div class="xatc">'+esc(it.atc)+'</div>':'')+(xCar.stage==='a'?'<div class="xcara">'+esc(it.ans)+'</div>':'<div class="xcara muted">Twoja kolej…</div>')}
+function xPageCar(){var o=function(arr,cur,fn){return '<div class="xseg xwrap">'+arr.map(function(a){return '<button class="'+(cur===a[0]?'on':'')+'" onclick="'+fn+'='+JSON.stringify(a[0]).replace(/"/g,"'")+';xPageCar()">'+a[1]+'</button>'}).join('')+'</div>'};
+ $('main').innerHTML='<div class="hero"><h2>Tryb audio</h2><p>Nauka bez patrzenia w ekran – w samochodzie, na spacerze, w kuchni. Słuchasz, mówisz na głos w przerwie, słyszysz wzór.</p></div>'+
+ '<div class="panel xcar"><div id="xCarNow"></div><div class="row" style="justify-content:center;margin:14px 0">'+(xCar.on?btn('⏸ Pauza','xCarStop()','xbig')+btn('⏭ Dalej','xCarSkip()'):btn('▶ Start','xCarStart()','xbig'))+'</div></div>'+
+ '<div class="panel"><h3>Co ćwiczyć</h3>'+o([['sim','Symulator'],['rb','Readbacki'],['vocab','Słownictwo'],['mine','Moje słowa']],xCar.src,'xCar.src')+'<h3>Czas na odpowiedź</h3>'+o([[3,'3 s'],[5,'5 s'],[8,'8 s']],xCar.pause,'xCar.pause')+
+ '<label class="xtoggle"><input type="checkbox" '+(xCar.pl?'checked':'')+' onchange="xCar.pl=this.checked"><span><b>Polski lektor</b><small>Czyta opis sytuacji po polsku (jeśli telefon ma polski głos).</small></span></label><label class="xtoggle"><input type="checkbox" '+(state.simFx?'checked':'')+' onchange="state.simFx=this.checked;save()"><span><b>📻 Dźwięk radia</b><small>Szum i trzaski przy komunikatach.</small></span></label>'+
+ '<p class="muted small">Ekran pozostaje włączony podczas słuchania. Przesłuchane komunikaty: '+(state.carN||0)+'. Nie obsługuj telefonu podczas jazdy – ustaw wszystko przed ruszeniem.</p></div>';xCarUI()}
+// --- navigation & pages ---
+(function(){var at=XPAGES.findIndex(function(p){return p[0]==='exam'});XPAGES.splice(at+1,0,['wx','Pogoda','🌦️',0],['car','Audio','🚗',0],['words','Moje słowa','⭐',0])})();
+var xRM11=renderMain;renderMain=function(){if(page!=='car'&&xCar.on)xCarStop();xBadgeCheck();
+ if(page==='wx'||page==='car'||page==='words'){xSheetClose();try{xExamStop();xMicStop();xMicLongStop();xM.tok++;xHissOff()}catch(e){}if(page!=='wx')xW.cur=null;return page==='wx'?xPageWx():page==='car'?xPageCar():xPageWords()}
+ xRM11()};
+xMyInject();
 // ===== start on the Today screen =====
 try{xSrsSync()}catch(e){}
 page='today';render();

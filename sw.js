@@ -1,5 +1,5 @@
 // ICAO Flight Academy — service worker (offline app + offline ATC audio)
-const CACHE = 'icao-academy-v5.6-1';
+const CACHE = 'icao-academy-v5.7-1';
 const AUDIO = 'icao-audio-v1';
 const SHELL = [
   './',
@@ -38,7 +38,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO && k !== 'icao-meta').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -100,4 +100,25 @@ self.addEventListener('fetch', e => {
       return hit || net;
     }))
   );
+});
+
+// Daily study reminder (Android/Chrome installed app: periodic background sync)
+function isoToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+self.addEventListener('periodicsync', e => {
+  if (e.tag !== 'icao-daily') return;
+  e.waitUntil((async () => {
+    try {
+      const c = await caches.open('icao-meta'); const r = await c.match('./__reminder'); if (!r) return;
+      const cfg = await r.json(); if (!cfg.on) return;
+      const [h, m] = (cfg.time || '19:00').split(':').map(Number), now = new Date();
+      if (now.getHours() * 60 + now.getMinutes() < h * 60 + m) return;
+      if (cfg.last === isoToday() || cfg.shown === isoToday()) return;
+      await self.registration.showNotification('ICAO Flight Academy ✈️', { body: 'Czas na dzisiejszą naukę: powtórki, readbacki i symulator.' + (cfg.due ? ' Fiszki do powtórki: ' + cfg.due + '.' : ''), icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'icao-daily' });
+      cfg.shown = isoToday(); await c.put('./__reminder', new Response(JSON.stringify(cfg)));
+    } catch (err) {}
+  })());
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(list => { for (const w of list) { if ('focus' in w) return w.focus(); } return self.clients.openWindow('./'); }));
 });
