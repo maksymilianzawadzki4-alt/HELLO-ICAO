@@ -1,5 +1,5 @@
 // ICAO Flight Academy — service worker (offline app + offline ATC audio)
-const CACHE = 'icao-academy-v5.5-1';
+const CACHE = 'icao-academy-v5.6-1';
 const AUDIO = 'icao-audio-v1';
 const SHELL = [
   './',

@@ -179,3 +179,16 @@ html[data-theme] #update-bar{background:var(--green);color:#04130C}
  nav button{font-size:10.5px!important;letter-spacing:-.01em}
 }
 @media (min-width:900px){.xsim{max-width:760px}.xscenebox{max-width:640px;margin:0 auto}}
+.xstars{color:var(--amber);letter-spacing:.08em;font-size:1.05em}
+.xstars i{font-style:normal;color:var(--muted);opacity:.45}
+.xbigstars .xstars{font-size:34px;letter-spacing:.12em}
+.xstarsum{margin:10px 0 0;color:var(--disp-ink,inherit)}
+.xtoggle{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:14px;cursor:pointer;line-height:1.4}
+.xtoggle input{width:20px;height:20px;accent-color:var(--amber);flex:none;margin:0}
+.xlvl{margin:22px 4px 10px;font-family:var(--f-head);color:var(--muted);font-weight:600;letter-spacing:.02em}
+.xtip{margin:10px 0;border-left:3px solid var(--cyan);padding:6px 12px;background:var(--panel2);border-radius:0 10px 10px 0}
+.xtip summary{cursor:pointer;font-weight:600;color:var(--cyan);list-style:none}
+.xtip summary::before{content:'💡 '}
+.xtip p{margin:6px 0 2px;line-height:1.5}
+.xhint{letter-spacing:.06em;color:var(--muted)}
+.word b.ok{color:var(--green)}.word b.pt{color:var(--amber)}.word b.no{color:var(--red)}
