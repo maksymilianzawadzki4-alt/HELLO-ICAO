@@ -16,8 +16,8 @@ function xTodayLesson(){var t=xISO(),L5=DATA.lessons;var i=L5.findIndex(function
 function xPl(n,a,b,c){n=Math.abs(n);if(n===1)return a;var d=n%10,e=n%100;return d>=2&&d<=4&&(e<12||e>14)?b:c}
 
 // ---------- theme ----------
-function xThemePref(){try{return localStorage.getItem('icao-theme')||'auto'}catch(e){return 'auto'}}
-function xApplyTheme(){var p=xThemePref();var dark=p==='dark'||(p==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';var m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#081322':'#102641'}
+function xThemePref(){try{return localStorage.getItem('icao-theme')||'dark'}catch(e){return 'dark'}}
+function xApplyTheme(){var p=xThemePref();var dark=p==='dark'||(p==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';var m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0A1A2F':'#E7ECF2'}
 function xSetTheme(p){try{localStorage.setItem('icao-theme',p)}catch(e){}xApplyTheme();if(page==='settings')renderMain()}
 if(window.matchMedia){try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',xApplyTheme)}catch(e){}}
 xApplyTheme();
@@ -56,16 +56,27 @@ function xPageToday(){var td=xTD(),iso=xISO(),li=xTodayLesson(),les=DATA.lessons
  var next=!t1?'choose('+li+')':!t2?"navigate('srs')":!t3?"navigate('radio')":"navigate('exam')";
  var hr=new Date().getHours(),hello=hr<5?'Dobranoc':hr<12?'Dzień dobry':hr<18?'Cześć':'Dobry wieczór';
  var masteredN=ALL5.filter(mastered5).length,rbH=(state.rbStats.hist||[]).slice(-50),rbAcc=rbH.length?Math.round(rbH.reduce(function(s,x){return s+x.ok},0)/rbH.length*100):null;
- $('main').innerHTML='<div class="hero"><div class="eyebrow">'+date(iso)+' · DZIEŃ '+(li+1)+' / 100</div><h2>'+hello+' 👋</h2>'+
-  '<div class="xrow"><span class="xchip">🔥 '+streak+' '+xPl(streak,'dzień','dni','dni')+' z rzędu</span>'+(examDays>0?'<span class="xchip">✈️ Do egzaminu: '+examDays+' '+xPl(examDays,'dzień','dni','dni')+'</span>':examDays===0?'<span class="xchip">✈️ Dziś egzamin – powodzenia!</span>':'')+'</div></div>'+
+ $('main').innerHTML='<div class="hero"><div class="xhello"><div><div class="eyebrow">'+date(iso)+'</div><h2>'+hello+'</h2></div><div class="xday">dzień <b>'+String(li+1).padStart(2,'0')+'</b>/100</div></div>'+xRouteSVG(li)+
+  '<div class="xrow"><span class="xchip">🔥 <b>'+streak+'</b> '+xPl(streak,'dzień','dni','dni')+' z rzędu</span>'+(examDays>0?'<span class="xchip">Do egzaminu <b>'+examDays+'</b> '+xPl(examDays,'dzień','dni','dni')+'</span>':examDays===0?'<span class="xchip">✈️ Dziś egzamin – powodzenia!</span>':'')+'</div></div>'+
   '<div class="panel"><div class="row spread"><h2 style="margin:0">Plan na dziś</h2><b>'+doneN+'/3</b></div><div class="xring"><i style="width:'+Math.round(doneN/3*100)+'%"></i></div>'+
   '<div class="xtask '+(t1?'ok':'')+'"><div class="ck">'+(t1?'✓':'')+'</div><div class="tx"><b>Lekcja: '+esc(les.topic)+'</b><small>'+date(les.date)+' · ok. 2,5 h z przerwami'+(t1?' · ukończona':'')+'</small></div>'+btn(t1?'Otwórz':'Start','choose('+li+')',t1?'secondary':'')+'</div>'+
   '<div class="xtask '+(t2?'ok':'')+'"><div class="ck">'+(t2?'✓':'')+'</div><div class="tx"><b>Powtórki fiszek</b><small>'+(t2?'Wszystko powtórzone na dziś':c.due+' do powtórki · '+c.fresh+' '+xPl(c.fresh,'nowe słowo','nowe słowa','nowych słów'))+'</small></div>'+btn(t2?'Więcej':'Start',"navigate('srs')",t2?'secondary':'')+'</div>'+
   '<div class="xtask '+(t3?'ok':'')+'"><div class="ck">'+(t3?'✓':'')+'</div><div class="tx"><b>Readbacki ATC</b><small>'+Math.min(rbToday,5)+'/5 dzisiaj'+(rbToday>5?' (+'+(rbToday-5)+' ekstra)':'')+'</small></div>'+btn(t3?'Więcej':'Start',"navigate('radio')",t3?'secondary':'')+'</div>'+
-  '<p style="margin:14px 0 0">'+btn(doneN===3?'🎉 Plan wykonany – zrób symulację egzaminu':'Zaczynam ▶',next,'xbig')+'</p>'+
+  '<p style="margin:14px 0 0">'+btn(doneN===3?'Plan wykonany – zrób symulację egzaminu':'Zaczynam',next,'xbig')+'</p>'+
   (behind?'<div class="note">Masz '+behind+' '+xPl(behind,'zaległą lekcję','zaległe lekcje','zaległych lekcji')+'. '+btn('Nadrabiam','choose('+firstBehind+')')+'</div>':'')+'</div>'+
   '<div class="xstats"><div class="stat"><strong>'+completed()+'/100</strong>ukończone dni</div><div class="stat"><strong>'+masteredN+'/'+ALL5.length+'</strong>opanowane słowa</div><div class="stat"><strong>'+(rbAcc===null?'—':rbAcc+'%')+'</strong>trafne readbacki</div><div class="stat"><strong>'+best+'</strong>najdłuższa seria</div></div>'+
   '<div class="panel" style="margin-top:15px"><h3>Ostatnie 7 dni</h3><div class="xmini">'+xWeekBars()+'</div></div>'}
+function xRouteSVG(li){var W=340,H=104,P=function(t){return [14+t*312,80-46*t-16*Math.sin(Math.PI*t)]},pts=function(a,b){var o=[];for(var i=0;i<=40;i++){var t=a+(b-a)*i/40,p=P(t);o.push(p[0].toFixed(1)+','+p[1].toFixed(1))}return o.join(' ')};
+ var tc=Math.max(0,Math.min(1,li/99)),out='<svg class="xroute" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Trasa kursu: dzień '+(li+1)+' ze 100">';
+ out+='<polyline points="'+pts(tc,1)+'" fill="none" stroke="#5CC8FF" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="4 4"/>';
+ out+='<polyline points="'+pts(0,tc)+'" fill="none" stroke="#3DDC97" stroke-width="2.6" stroke-linecap="round"/>';
+ for(var b=1;b<27;b++){var t=b*3/99,p=P(t),ok=state.done[b*3]&&state.done[b*3+1]&&state.done[b*3+2];out+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(b%3===0?2.4:1.5)+'" fill="'+(ok||t<=tc?'#3DDC97':'#8FA3BD')+'" fill-opacity="'+(ok||t<=tc?1:.7)+'"/>'}
+ var r=P(81/99);out+='<rect x="'+(r[0]-4.5).toFixed(1)+'" y="'+(r[1]-4.5).toFixed(1)+'" width="9" height="9" transform="rotate(45 '+r[0].toFixed(1)+' '+r[1].toFixed(1)+')" fill="#061220" stroke="#5CC8FF" stroke-width="1.6"/><text class="lbl" x="'+r[0].toFixed(1)+'" y="'+(r[1]+17).toFixed(1)+'" text-anchor="middle">23.02</text>';
+ var s0=P(0),e=P(1);out+='<circle cx="'+s0[0]+'" cy="'+s0[1]+'" r="4" fill="#3DDC97"/><text class="lbl" x="'+s0[0]+'" y="'+(s0[1]+20)+'" text-anchor="start">START 04.12</text>';
+ out+='<circle cx="'+e[0].toFixed(1)+'" cy="'+e[1].toFixed(1)+'" r="7" fill="none" stroke="#F5B544" stroke-width="1.6"/><line x1="'+(e[0]-4).toFixed(1)+'" y1="'+(e[1]+3).toFixed(1)+'" x2="'+(e[0]+4).toFixed(1)+'" y2="'+(e[1]-3).toFixed(1)+'" stroke="#F5B544" stroke-width="2.2"/><text class="lbl hi" x="'+e[0].toFixed(1)+'" y="'+(e[1]-13).toFixed(1)+'" text-anchor="end">EGZAMIN 14.03</text>';
+ var c=P(tc),c2=P(Math.min(1,tc+.01)),c1=P(Math.max(0,tc-.01)),ang=Math.atan2(c2[1]-c1[1],c2[0]-c1[0])*180/Math.PI;
+ out+='<g transform="translate('+c[0].toFixed(1)+' '+c[1].toFixed(1)+') rotate('+ang.toFixed(1)+') scale(1.25)"><path d="M9,0 C9,1 8,1.4 6,1.4 L2,1.4 L-2,7 L-4.2,7 L-1.6,1.4 L-6,1.4 L-8,4 L-9.6,4 L-8.6,0 L-9.6,-4 L-8,-4 L-6,-1.4 L-1.6,-1.4 L-4.2,-7 L-2,-7 L2,-1.4 L6,-1.4 C8,-1.4 9,-1 9,0 Z" fill="#F5B544" stroke="#061220" stroke-width="1.1" stroke-linejoin="round"/></g>';
+ return out+'</svg>'}
 function xWeekBars(){var td=xTD(),out='',days=['nd','pn','wt','śr','cz','pt','sb'],max=1,vals=[];
  for(var i=6;i>=0;i--){var a=state.act[xFromDN(td-i)]||{};var v=Object.values(a).reduce(function(s,x){return s+x},0);vals.push([td-i,v]);if(v>max)max=v}
  vals.forEach(function(p){var dt=new Date(p[0]*864e5);out+='<div><i style="height:'+Math.round(p[1]/max*34)+'px'+(p[1]?'':';background:#c5d0df')+'"></i>'+days[dt.getUTCDay()]+'</div>'});return out}
@@ -122,7 +133,7 @@ async function xReadCode(){var c=($('xCodeIn').value||'').trim().replace(/\s+/g,
 // ---------- Settings ----------
 function xPageSettings(){var tp=xThemePref();
  $('main').innerHTML='<div class="hero"><h2>Ustawienia i dane</h2><p>Wygląd, nagrania offline i przenoszenie postępów między urządzeniami.</p></div>'+
- '<div class="panel"><h2>Wygląd</h2><div class="xseg">'+[['auto','Automatycznie'],['light','☀️ Jasny'],['dark','🌙 Ciemny']].map(function(o){return '<button class="'+(tp===o[0]?'on':'')+'" onclick="xSetTheme(\''+o[0]+'\')">'+o[1]+'</button>'}).join('')+'</div><p class="muted small">„Automatycznie” – tak jak w ustawieniach telefonu.</p></div>'+
+ '<div class="panel"><h2>Wygląd</h2><div class="xseg">'+[['dark','🌙 Nocny'],['light','☀️ Dzienny'],['auto','Auto']].map(function(o){return '<button class="'+(tp===o[0]?'on':'')+'" onclick="xSetTheme(\''+o[0]+'\')">'+o[1]+'</button>'}).join('')+'</div><p class="muted small">Nocny to widok kokpitu. „Auto” przełącza się razem z motywem telefonu.</p></div>'+
  '<div class="panel"><h2>Przenieś postępy</h2><p>Postępy są zapisywane na tym urządzeniu. Żeby przenieść je na telefon lub komputer, wyślij plik albo kod i wczytaj go na drugim urządzeniu. Przy wczytywaniu możesz <b>połączyć</b> postępy z obu urządzeń.</p>'+
   '<h3>1. Plik</h3><p class="row">'+btn('📤 Wyślij plik z postępami','xShareFile()','')+'<label class="tag" style="padding:10px 14px;cursor:pointer">📥 Wczytaj plik<input type="file" accept=".json,application/json" class="hidden" onchange="xLoadFile(this)"></label></p>'+
   '<h3>2. Kod tekstowy</h3><p class="muted">Wygodne przez komunikator lub e-mail do siebie.</p><p>'+btn('Utwórz kod','xMakeCode()')+'</p><div id="xCodeBox" class="hidden"><textarea id="xCodeOut" readonly style="min-height:80px;font-size:12px"></textarea><p class="row">'+btn('Kopiuj kod','xCopyCode()','')+'<span id="xCopyMsg" class="good"></span></p></div>'+

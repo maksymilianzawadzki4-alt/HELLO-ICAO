@@ -1,11 +1,27 @@
 // ICAO Flight Academy — service worker (offline app + offline ATC audio)
-const CACHE = 'icao-academy-v5.3-1';
+const CACHE = 'icao-academy-v5.4-1';
 const AUDIO = 'icao-audio-v1';
 const SHELL = [
   './',
   './index.html',
   './extras.css',
   './extras.js',
+  './theme.css',
+  './icons/logo-mark.svg',
+  './fonts/barlow-latin-400-normal.woff2',
+  './fonts/barlow-latin-ext-400-normal.woff2',
+  './fonts/barlow-latin-500-normal.woff2',
+  './fonts/barlow-latin-ext-500-normal.woff2',
+  './fonts/barlow-latin-600-normal.woff2',
+  './fonts/barlow-latin-ext-600-normal.woff2',
+  './fonts/barlow-latin-700-normal.woff2',
+  './fonts/barlow-latin-ext-700-normal.woff2',
+  './fonts/barlow-semi-condensed-latin-600-normal.woff2',
+  './fonts/barlow-semi-condensed-latin-ext-600-normal.woff2',
+  './fonts/barlow-semi-condensed-latin-700-normal.woff2',
+  './fonts/barlow-semi-condensed-latin-ext-700-normal.woff2',
+  './fonts/b612-mono-latin-400-normal.woff2',
+  './fonts/b612-mono-latin-700-normal.woff2',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

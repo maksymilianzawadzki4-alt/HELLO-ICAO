@@ -1,0 +1,157 @@
+/* ICAO Academy — cockpit theme.
+   Night (default): avionics navy, amber = selected/active (PFD aircraft symbol), green = done, cyan = info.
+   Day: same structure on light panels; instrument displays stay dark. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'B612 Mono';font-weight:400;font-display:swap;src:url(fonts/b612-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'B612 Mono';font-weight:700;font-display:swap;src:url(fonts/b612-mono-latin-700-normal.woff2) format('woff2')}
+
+/* ---------- tokens ---------- */
+html[data-theme]{--f-body:Barlow,system-ui,-apple-system,'Segoe UI',sans-serif;--f-head:'Barlow Semi Condensed',Barlow,system-ui,sans-serif;--f-num:'B612 Mono',ui-monospace,Menlo,Consolas,monospace;
+ --disp:#061220;--disp-ink:#E6EEF8;--disp-line:#1C3657;--atc:#5EF0A8;--amber-ink:#1A1405}
+html[data-theme=dark]{color-scheme:dark;--bg:#0A1A2F;--panel:#10243D;--panel2:#152E4D;--edge:#21406A;--ink:#E6EEF8;--muted:#8FA3BD;--amber:#F5B544;--amber-t:#F5B544;--green:#3DDC97;--cyan:#5CC8FF;--red:#FF6B5E;--blue:#5CC8FF;--line:#21406A;--card:#10243D;--soft:#152E4D;--field:#0B1C31}
+html[data-theme=light]{color-scheme:light;--bg:#E7ECF2;--panel:#FFFFFF;--panel2:#F1F4F8;--edge:#D2DBE6;--ink:#0E2238;--muted:#566A82;--amber:#F2AA22;--amber-t:#9A6300;--green:#13875A;--cyan:#1C6AB8;--red:#C2453A;--blue:#1C6AB8;--line:#D2DBE6;--card:#FFFFFF;--soft:#F1F4F8;--field:#FFFFFF}
+
+/* ---------- base ---------- */
+html[data-theme] body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);font-feature-settings:"tnum" 0}
+html[data-theme=dark] body{background:radial-gradient(900px 420px at 50% -160px,#14345E 0%,rgba(10,26,47,0) 70%) no-repeat,var(--bg)}
+html[data-theme] h1,html[data-theme] h2,html[data-theme] h3{font-family:var(--f-head);font-weight:700;letter-spacing:.005em}
+html[data-theme] h2{font-size:24px}html[data-theme] h3{font-size:19px}
+html[data-theme] a{color:var(--cyan)}
+html[data-theme] ::selection{background:var(--amber);color:var(--amber-ink)}
+html[data-theme] :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+html[data-theme] .muted{color:var(--muted)}
+html[data-theme] .good{color:var(--green)}html[data-theme] .bad{color:var(--red)}
+
+/* ---------- header & navigation ---------- */
+html[data-theme] header{background:transparent;color:var(--ink);border-bottom:1px solid var(--edge)}
+html[data-theme] header h1{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;letter-spacing:.01em}
+html[data-theme] header h1 .xlogo{width:34px;height:34px;flex:0 0 34px;filter:drop-shadow(0 2px 6px #0006)}
+html[data-theme] header small{color:var(--muted);font-size:12.5px}
+html[data-theme] nav button{background:transparent;color:var(--muted);border-radius:8px;font-family:var(--f-head);font-weight:600;font-size:15px;padding:8px 12px;box-shadow:inset 0 -2px 0 transparent}
+html[data-theme] nav button:hover{color:var(--ink);background:var(--panel2)}
+html[data-theme] nav button.active{background:transparent;color:var(--amber-t);box-shadow:inset 0 -2px 0 var(--amber)}
+html[data-theme] nav button .nb{background:var(--amber);color:var(--amber-ink);font-family:var(--f-num)}
+
+/* ---------- surfaces ---------- */
+html[data-theme] .sidebar,html[data-theme] .panel,html[data-theme] .stat,html[data-theme] .testcard{background:var(--panel);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+html[data-theme=light] .sidebar,html[data-theme=light] .panel,html[data-theme=light] .stat,html[data-theme=light] .testcard{box-shadow:0 1px 2px rgba(14,34,56,.06)}
+html[data-theme] .panel{border-radius:14px}
+html[data-theme] .stat{border-radius:10px}
+html[data-theme] .stat strong,html[data-theme] .xstats .stat strong{font-family:var(--f-num);font-weight:700;font-size:24px;letter-spacing:-.01em;color:var(--ink)}
+/* hero = an instrument display: dark in both modes */
+html[data-theme] .hero{background:var(--disp);color:var(--disp-ink);border:1px solid var(--disp-line);border-radius:16px;box-shadow:inset 0 0 0 4px rgba(255,255,255,.02),inset 0 1px 0 rgba(255,255,255,.06)}
+html[data-theme] .hero h2{font-family:var(--f-head);font-weight:700;font-size:32px;letter-spacing:.005em}
+html[data-theme] .hero .muted,html[data-theme] .hero p{color:#A9BBD2}
+html[data-theme] .hero a{color:#7FD6FF}
+html[data-theme] .eyebrow{font-family:var(--f-head);font-weight:600;letter-spacing:.06em;color:var(--amber);font-size:13px}
+html[data-theme] .step-label{font-family:var(--f-head);font-weight:600;letter-spacing:.05em;color:var(--cyan)}
+html[data-theme] .wk{font-family:var(--f-head);color:var(--muted);letter-spacing:.04em}
+
+/* ---------- controls ---------- */
+html[data-theme] button{background:var(--amber);color:var(--amber-ink);border-radius:10px;font-family:var(--f-head);font-weight:700;font-size:16px;letter-spacing:.01em}
+html[data-theme] button:hover{filter:brightness(1.06)}
+html[data-theme] button.secondary{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+html[data-theme] button.secondary:hover{background:var(--panel2);filter:none}
+html[data-theme] button.danger{background:var(--red);color:#fff}
+html[data-theme] .tabs{gap:2px;border-bottom:1px solid var(--edge)}
+html[data-theme] .tabs button{background:transparent;color:var(--muted);border-radius:8px 8px 0 0;box-shadow:inset 0 -2px 0 transparent;font-weight:600}
+html[data-theme] .tabs button.active{background:transparent;color:var(--amber-t);box-shadow:inset 0 -2px 0 var(--amber)}
+html[data-theme] input[type=text],html[data-theme] textarea,html[data-theme] select,html[data-theme] input:not([type]){background:var(--field);color:var(--ink);border:1px solid var(--edge);border-radius:10px;font-family:var(--f-body)}
+html[data-theme] input:focus,html[data-theme] textarea:focus,html[data-theme] select:focus{border-color:var(--amber);outline:none;box-shadow:0 0 0 3px rgba(245,181,68,.22)}
+html[data-theme] .tag{background:rgba(92,200,255,.12);color:var(--cyan);border-radius:6px}
+html[data-theme=light] .tag{background:rgba(28,106,184,.1)}
+html[data-theme] .note{background:var(--panel2);border-left:3px solid var(--cyan);border-radius:0 10px 10px 0}
+html[data-theme] .bar,html[data-theme] .xring,html[data-theme] .xprog{background:var(--panel2);box-shadow:inset 0 0 0 1px var(--edge)}
+html[data-theme] .bar i,html[data-theme] .xring i{background:var(--green)}
+html[data-theme] .xprog i{background:var(--amber)}
+html[data-theme] .question{border-bottom-color:var(--edge)}
+html[data-theme] .word{border-bottom-color:var(--edge)}
+html[data-theme] .testscore{font-family:var(--f-num)}
+html[data-theme] .formula{background:var(--panel2);border-color:var(--edge);font-family:var(--f-head)}
+html[data-theme] .photo{background:var(--disp);border-radius:12px}
+html[data-theme] .flash{background:var(--panel2);border:1px solid var(--edge);color:var(--ink);border-radius:14px}
+
+/* sidebar plan */
+html[data-theme] .day{background:transparent;color:var(--ink);border-radius:8px;border:0;border-left:3px solid transparent}
+html[data-theme] .day:hover{background:var(--panel2)}
+html[data-theme] .day small{color:var(--muted)}
+html[data-theme] .day.active{background:var(--panel2);border-left-color:var(--amber)}
+html[data-theme] .day.done{border-left-color:var(--green)}
+html[data-theme] .day.done.active{border-left-color:var(--amber)}
+
+/* calendar */
+html[data-theme] .calendar button{background:var(--panel2);color:var(--ink);font-family:var(--f-num);font-weight:400;border-radius:8px;box-shadow:inset 0 0 0 1px var(--edge)}
+html[data-theme] .calendar button small{font-family:var(--f-body)}
+html[data-theme] .calendar button.done{background:rgba(61,220,151,.14);color:var(--green)}
+html[data-theme] .calendar button.active{outline:2px solid var(--amber)}
+
+/* ---------- extras components ---------- */
+html[data-theme] .xchip{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:var(--disp-ink);font-weight:600}
+html[data-theme] .xchip b{font-family:var(--f-num);color:var(--amber)}
+html[data-theme] .xtask{border-bottom-color:var(--edge)}
+html[data-theme] .xtask .ck{border-color:var(--edge);color:var(--amber-ink)}
+html[data-theme] .xtask.ok .ck{background:var(--green);border-color:var(--green)}
+html[data-theme] .xtask.ok .tx b{color:var(--muted)}
+html[data-theme] .xbig{font-size:18px}
+html[data-theme] .xmini i{background:var(--cyan);opacity:.8}
+html[data-theme] .xmini div{font-family:var(--f-num);font-size:10px}
+html[data-theme] .xcard{background:var(--panel2);border:1px solid var(--edge);border-radius:16px}
+html[data-theme] .xcard .q{font-family:var(--f-head)}
+html[data-theme] .xcard .a{color:var(--amber-t);font-family:var(--f-head)}
+html[data-theme] .g0{background:#C24A3F;color:#fff}html[data-theme] .g1{background:#B9821A;color:#fff}html[data-theme] .g2{background:#1E9A67;color:#fff}html[data-theme] .g3{background:#2B78BE;color:#fff}
+html[data-theme] .xgrades button small{font-family:var(--f-num)}
+html[data-theme] .xatc{background:#04110C;color:var(--atc);font-family:var(--f-num);border:1px solid #11402C;border-radius:8px;box-shadow:inset 0 0 18px rgba(94,240,168,.06)}
+html[data-theme] .xmic{background:var(--disp);color:var(--amber);box-shadow:inset 0 0 0 3px var(--amber),0 6px 22px rgba(245,181,68,.2)}
+html[data-theme] .xmic.on{background:var(--red);color:#fff;box-shadow:inset 0 0 0 3px #ffb3aa}
+html[data-theme] .xel.ok{background:rgba(61,220,151,.15);color:var(--green)}
+html[data-theme] .xel.no{background:rgba(255,107,94,.14);color:var(--red)}
+html[data-theme] .xseg{box-shadow:inset 0 0 0 1px var(--edge);border:0;background:var(--panel)}
+html[data-theme] .xseg button{background:transparent;color:var(--muted);box-shadow:none;font-weight:600}
+html[data-theme] .xseg button.on{background:var(--amber);color:var(--amber-ink)}
+html[data-theme] .hero .xseg{background:transparent}
+html[data-theme] .xtimer{font-family:var(--f-num);font-weight:700;font-size:58px;color:var(--amber-t);letter-spacing:-.06em}
+html[data-theme] .xtimer.low{color:var(--red)}
+html[data-theme] .xprompt{font-family:var(--f-head);font-size:21px}
+html[data-theme] #xsheet{background:rgba(3,10,20,.65);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+html[data-theme] #xsheet .sh{background:var(--panel);border-top:1px solid var(--edge)}
+html[data-theme] #xsheet .grip{background:var(--edge)}
+html[data-theme] #xsheet .sgrid button{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge);font-family:var(--f-head);font-weight:600}
+html[data-theme] #install-bar{background:var(--panel);border-color:var(--edge);color:var(--ink)}
+html[data-theme] #update-bar{background:var(--green);color:#04130C}
+
+/* ---------- route display on Today ---------- */
+.xroute{display:block;width:100%;height:auto;max-height:190px;margin:14px auto 4px}
+.xroute .lbl{font-family:'B612 Mono',ui-monospace,monospace;font-size:9px;fill:#8FA3BD}
+.xroute .lbl.hi{fill:#F5B544}
+.xhello{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.xhello h2{margin:0}
+.xday{font-family:'B612 Mono',ui-monospace,monospace;font-size:13px;color:#A9BBD2}
+.xday b{color:#F5B544;font-size:22px;font-weight:700}
+
+/* ---------- phone ---------- */
+@media(max-width:850px){
+ html[data-theme] header{background:var(--bg)}
+ html[data-theme] header h1{font-size:19px}
+ html[data-theme] header h1 .xlogo{width:30px;height:30px;flex-basis:30px}
+ html[data-theme] header small{display:none}
+ html[data-theme] nav{background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--edge)}
+ html[data-theme] nav button{background:transparent;color:var(--muted);font-size:11px;font-family:var(--f-head);font-weight:600;box-shadow:inset 0 2px 0 transparent;border-radius:0;padding:7px 0 5px}
+ html[data-theme] nav button.active{background:transparent;color:var(--amber-t);box-shadow:inset 0 2px 0 var(--amber)}
+ html[data-theme] nav button:hover{background:transparent}
+ html[data-theme] .hero h2{font-size:27px}
+ html[data-theme] .tabs{border-bottom:0}
+ html[data-theme] .tabs button{border-radius:8px;box-shadow:inset 0 0 0 1px var(--edge)}
+ html[data-theme] .tabs button.active{background:var(--amber);color:var(--amber-ink);box-shadow:none}
+ html[data-theme] .xtimer{font-size:52px}
+}

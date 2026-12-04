@@ -65,30 +65,4 @@ nav button::before{content:none!important;display:none!important}
 .xcrit{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
 .xcrit select{width:auto}
 textarea.xans{min-height:90px}
-/* ---------- dark mode ---------- */
-html[data-theme=dark]{--ink:#e3ebf6;--muted:#93a6bf;--blue:#6ea2ff;--bg:#0b1524;--line:#22344d;--green:#4cc38a;--card:#122035;--soft:#1a2c47;color-scheme:dark}
-html[data-theme=dark] .sidebar,html[data-theme=dark] .panel,html[data-theme=dark] .stat,html[data-theme=dark] .day,html[data-theme=dark] .testcard{background:#122035;border-color:#22344d;box-shadow:none}
-html[data-theme=dark] .day.active{background:#1b3354;border-color:#35598c}
-html[data-theme=dark] header{background:#081322}
-html[data-theme=dark] nav button{background:#152a46}
-html[data-theme=dark] nav button.active{background:#e3ebf6;color:#0b1524}
-html[data-theme=dark] .hero{background:linear-gradient(120deg,#0f2746,#1c4a86)}
-html[data-theme=dark] button.secondary{background:#1d3150;color:#cfe0ff}
-html[data-theme=dark] .tabs button{background:#1a2c47;color:#c9d9f2}
-html[data-theme=dark] .tabs button.active{background:#2f6be0;color:#fff}
-html[data-theme=dark] .tag{background:#1d3150;color:#a9c7ff}
-html[data-theme=dark] .note{background:#13243c;border-left-color:#5b8fe0}
-html[data-theme=dark] input[type=text],html[data-theme=dark] textarea,html[data-theme=dark] select,html[data-theme=dark] input:not([type]){background:#0f1b2d;color:var(--ink);border-color:#2b4160}
-html[data-theme=dark] .flash,html[data-theme=dark] .xcard{background:#13233b;border-color:#2b4466;color:var(--ink)}
-html[data-theme=dark] .bar,html[data-theme=dark] .xring,html[data-theme=dark] .xprog{background:#1c2e48}
-html[data-theme=dark] .calendar button{background:#16263f;color:#cfe0ff}
-html[data-theme=dark] .calendar button.done{background:#173d2e;color:#8fe0b8}
-html[data-theme=dark] .formula{background:#16263f;border-color:#2b4466}
-html[data-theme=dark] .photo{background:#0f1b2d}
-html[data-theme=dark] .bad{color:#ff8a76}
-html[data-theme=dark] a{color:#8fb6ff}
-html[data-theme=dark] .xel.ok{background:#173d2e;color:#8fe0b8}html[data-theme=dark] .xel.no{background:#47201b;color:#ffb3a6}
-html[data-theme=dark] #install-bar{background:#122035;border-color:#22344d}
-html[data-theme=dark] .xtask .ck{border-color:#3a5272}
-@media(max-width:850px){html[data-theme=dark] nav{background:#081322;border-top-color:#1a2c47}html[data-theme=dark] nav button{background:transparent}html[data-theme=dark] nav button.active{background:#1b3354;color:#fff}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
