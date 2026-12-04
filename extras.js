@@ -1,0 +1,347 @@
+// ===== ICAO Flight Academy 5.3 — extras (core, nav, Today, settings, audio) =====
+// Built on top of the 5.2 script: reuses its globals (state, save, day, page, tab, DATA, WORDS5 ...).
+var XV = '5.3';
+state.act ||= {}; state.srs ||= {}; state.srsNew ||= {}; state.rbStats ||= {done:0, perfect:0, hist:[]}; state.exams ||= [];
+
+// ---------- dates & activity ----------
+function xISO(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function xDN(iso){var p=iso.split('-').map(Number);return Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5)}
+function xFromDN(n){return new Date(n*864e5).toISOString().slice(0,10)}
+function xTD(){return xDN(xISO())}
+function xHash(s){var h=0;s=String(s);for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)}
+function markAct(kind,n){var iso=xISO();var a=state.act[iso]||(state.act[iso]={});a[kind]=(a[kind]||0)+(n||1);var s=xStreak();if(s>(state.bestStreak||0))state.bestStreak=s}
+function xActive(dn){var a=state.act[xFromDN(dn)];return !!a&&Object.values(a).some(function(v){return v>0})}
+function xStreak(){var d=xTD();if(!xActive(d))d--;var n=0;while(xActive(d)){n++;d--}return n}
+function xTodayLesson(){var t=xISO(),L5=DATA.lessons;var i=L5.findIndex(function(l){return l.date===t});if(i>=0)return i;if(t<L5[0].date)return 0;var j=L5.findIndex(function(l){return l.date>t});return j<0?L5.length-1:j}
+function xPl(n,a,b,c){n=Math.abs(n);if(n===1)return a;var d=n%10,e=n%100;return d>=2&&d<=4&&(e<12||e>14)?b:c}
+
+// ---------- theme ----------
+function xThemePref(){try{return localStorage.getItem('icao-theme')||'auto'}catch(e){return 'auto'}}
+function xApplyTheme(){var p=xThemePref();var dark=p==='dark'||(p==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';var m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#081322':'#102641'}
+function xSetTheme(p){try{localStorage.setItem('icao-theme',p)}catch(e){}xApplyTheme();if(page==='settings')renderMain()}
+if(window.matchMedia){try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',xApplyTheme)}catch(e){}}
+xApplyTheme();
+
+// ---------- navigation ----------
+var XPAGES=[['today','Dziś','🏠',1],['lesson','Lekcje','📘',1],['srs','Powtórki','🔁',1],['radio','Readback','🎧',1],['tests','Testy','📝',0],['exam','Egzamin','⏱️',0],['vocab','Słownictwo','🔤',0],['grammar','Gramatyka','✍️',0],['calendar','Kalendarz','📅',0],['progress','Postępy','📊',0],['settings','Ustawienia','⚙️',0]];
+function xNav(){var due=0;try{due=xSrsCounts().total}catch(e){}
+ var inMore=XPAGES.some(function(p){return p[0]===page&&!p[3]});
+ $('nav').innerHTML=XPAGES.map(function(p){return '<button class="'+(page===p[0]?'active ':'')+(p[3]?'mob':'')+'" onclick="navigate(\''+p[0]+'\')"><span class="ni">'+p[2]+'</span><span>'+p[1]+'</span>'+(p[0]==='srs'&&due?'<span class="nb">'+due+'</span>':'')+'</button>'}).join('')+
+ '<button class="more '+(inMore?'active':'')+'" onclick="xSheet()"><span class="ni">☰</span><span>Więcej</span></button>'}
+function xSheet(){var el=$('xsheet');if(!el){el=document.createElement('div');el.id='xsheet';el.onclick=function(e){if(e.target===el)xSheetClose()};document.body.appendChild(el)}
+ el.innerHTML='<div class="sh" role="dialog" aria-label="Więcej"><div class="grip"></div><h3>Więcej</h3><div class="sgrid">'+XPAGES.filter(function(p){return !p[3]}).map(function(p){return '<button onclick="xSheetClose();navigate(\''+p[0]+'\')"><span>'+p[2]+'</span>'+p[1]+'</button>'}).join('')+'<button onclick="xSheetClose();xSetTheme(document.documentElement.dataset.theme===\'dark\'?\'light\':\'dark\')"><span>'+(document.documentElement.dataset.theme==='dark'?'☀️':'🌙')+'</span>'+(document.documentElement.dataset.theme==='dark'?'Tryb jasny':'Tryb ciemny')+'</button></div></div>';
+ el.classList.add('show')}
+function xSheetClose(){var el=$('xsheet');if(el)el.classList.remove('show')}
+
+var xRender0=render;
+render=function(){xRender0();xNav()};
+var xRenderMain0=renderMain;
+renderMain=function(){xSheetClose();if(page!=='exam')xExamStop();if(page!=='radio')xMicStop();
+ if(page==='today')return xPageToday();
+ if(page==='srs')return xPageSrs();
+ if(page==='radio')return xPageRadio();
+ if(page==='exam')return xPageExam();
+ if(page==='settings')return xPageSettings();
+ xRenderMain0()};
+
+// keep activity in sync with existing features
+var xToggle0=toggleDone;toggleDone=function(){xToggle0();if(state.done[day]){markAct('l');save()}};
+
+// ---------- Today ----------
+function xPageToday(){var td=xTD(),iso=xISO(),li=xTodayLesson(),les=DATA.lessons[li],act=state.act[iso]||{};
+ var c=xSrsCounts(),rbToday=act.r||0,streak=xStreak(),best=Math.max(state.bestStreak||0,streak);
+ var examDays=xDN('2027-03-14')-td,behind=0;for(var i=0;i<li;i++)if(!state.done[i])behind++;
+ var firstBehind=-1;for(var j=0;j<li;j++)if(!state.done[j]){firstBehind=j;break}
+ var t1=!!state.done[li],t2=c.total===0,t3=rbToday>=5,doneN=(t1?1:0)+(t2?1:0)+(t3?1:0);
+ var next=!t1?'choose('+li+')':!t2?"navigate('srs')":!t3?"navigate('radio')":"navigate('exam')";
+ var hr=new Date().getHours(),hello=hr<5?'Dobranoc':hr<12?'Dzień dobry':hr<18?'Cześć':'Dobry wieczór';
+ var masteredN=ALL5.filter(mastered5).length,rbH=(state.rbStats.hist||[]).slice(-50),rbAcc=rbH.length?Math.round(rbH.reduce(function(s,x){return s+x.ok},0)/rbH.length*100):null;
+ $('main').innerHTML='<div class="hero"><div class="eyebrow">'+date(iso)+' · DZIEŃ '+(li+1)+' / 100</div><h2>'+hello+' 👋</h2>'+
+  '<div class="xrow"><span class="xchip">🔥 '+streak+' '+xPl(streak,'dzień','dni','dni')+' z rzędu</span>'+(examDays>0?'<span class="xchip">✈️ Do egzaminu: '+examDays+' '+xPl(examDays,'dzień','dni','dni')+'</span>':examDays===0?'<span class="xchip">✈️ Dziś egzamin – powodzenia!</span>':'')+'</div></div>'+
+  '<div class="panel"><div class="row spread"><h2 style="margin:0">Plan na dziś</h2><b>'+doneN+'/3</b></div><div class="xring"><i style="width:'+Math.round(doneN/3*100)+'%"></i></div>'+
+  '<div class="xtask '+(t1?'ok':'')+'"><div class="ck">'+(t1?'✓':'')+'</div><div class="tx"><b>Lekcja: '+esc(les.topic)+'</b><small>'+date(les.date)+' · ok. 2,5 h z przerwami'+(t1?' · ukończona':'')+'</small></div>'+btn(t1?'Otwórz':'Start','choose('+li+')',t1?'secondary':'')+'</div>'+
+  '<div class="xtask '+(t2?'ok':'')+'"><div class="ck">'+(t2?'✓':'')+'</div><div class="tx"><b>Powtórki fiszek</b><small>'+(t2?'Wszystko powtórzone na dziś':c.due+' do powtórki · '+c.fresh+' '+xPl(c.fresh,'nowe słowo','nowe słowa','nowych słów'))+'</small></div>'+btn(t2?'Więcej':'Start',"navigate('srs')",t2?'secondary':'')+'</div>'+
+  '<div class="xtask '+(t3?'ok':'')+'"><div class="ck">'+(t3?'✓':'')+'</div><div class="tx"><b>Readbacki ATC</b><small>'+Math.min(rbToday,5)+'/5 dzisiaj'+(rbToday>5?' (+'+(rbToday-5)+' ekstra)':'')+'</small></div>'+btn(t3?'Więcej':'Start',"navigate('radio')",t3?'secondary':'')+'</div>'+
+  '<p style="margin:14px 0 0">'+btn(doneN===3?'🎉 Plan wykonany – zrób symulację egzaminu':'Zaczynam ▶',next,'xbig')+'</p>'+
+  (behind?'<div class="note">Masz '+behind+' '+xPl(behind,'zaległą lekcję','zaległe lekcje','zaległych lekcji')+'. '+btn('Nadrabiam','choose('+firstBehind+')')+'</div>':'')+'</div>'+
+  '<div class="xstats"><div class="stat"><strong>'+completed()+'/100</strong>ukończone dni</div><div class="stat"><strong>'+masteredN+'/'+ALL5.length+'</strong>opanowane słowa</div><div class="stat"><strong>'+(rbAcc===null?'—':rbAcc+'%')+'</strong>trafne readbacki</div><div class="stat"><strong>'+best+'</strong>najdłuższa seria</div></div>'+
+  '<div class="panel" style="margin-top:15px"><h3>Ostatnie 7 dni</h3><div class="xmini">'+xWeekBars()+'</div></div>'}
+function xWeekBars(){var td=xTD(),out='',days=['nd','pn','wt','śr','cz','pt','sb'],max=1,vals=[];
+ for(var i=6;i>=0;i--){var a=state.act[xFromDN(td-i)]||{};var v=Object.values(a).reduce(function(s,x){return s+x},0);vals.push([td-i,v]);if(v>max)max=v}
+ vals.forEach(function(p){var dt=new Date(p[0]*864e5);out+='<div><i style="height:'+Math.round(p[1]/max*34)+'px'+(p[1]?'':';background:#c5d0df')+'"></i>'+days[dt.getUTCDay()]+'</div>'});return out}
+
+// ---------- ATC audio: iPhone-friendly MP3 + offline cache ----------
+var XAUDIO_CACHE='icao-audio-v1';
+function xMp3(u){var m=String(u).match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/([0-9a-f])\/([0-9a-f]{2})\/([^\/#?]+\.ogg)$/);return m?m[1]+'/transcoded/'+m[2]+'/'+m[3]+'/'+m[4]+'/'+m[4]+'.mp3':u}
+function xOgg(u){var m=String(u).match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/transcoded\/([0-9a-f])\/([0-9a-f]{2})\/([^\/]+\.ogg)\/[^\/]+\.mp3$/);return m?m[1]+'/'+m[2]+'/'+m[3]+'/'+m[4]:u}
+try{Object.keys(FALLBACK51).forEach(function(k){var r=FALLBACK51[k];if(/\.ogg$/.test(r.url)){r.ogg=r.url;r.url=xMp3(r.url)}})}catch(e){}
+document.addEventListener('error',function(e){var a=e.target;if(!a||a.tagName!=='AUDIO')return;var src=a.getAttribute('src')||'';if(src.indexOf('/transcoded/')<0||a.dataset.xogg)return;a.dataset.xogg='1';var parts=src.split('#');a.src=xOgg(parts[0])+(parts[1]?'#'+parts[1]:'');a.load();var m=(a.id||'').match(/^realAudio(\d+)$/);if(m)setTimeout(function(){var s=$('realErr51'+m[1]);if(s)s.textContent=''},50)},true);
+function xAudioUrls(){var s={};Object.keys(FALLBACK51).forEach(function(k){s[FALLBACK51[k].url]=FALLBACK51[k].ogg||FALLBACK51[k].url});return s}
+function xCanOffline(){return 'caches' in window&&'serviceWorker' in navigator&&location.protocol.indexOf('http')===0}
+async function xAudioStatus(){if(!xCanOffline())return null;try{var c=await caches.open(XAUDIO_CACHE),keys=await c.keys(),urls=xAudioUrls(),n=0;Object.keys(urls).forEach(function(mp3){if(keys.some(function(k){return k.url===mp3||k.url===urls[mp3]}))n++});return {n:n,total:Object.keys(urls).length}}catch(e){return null}}
+async function xAudioDownload(){var box=$('xAudioBox');if(!box)return;var urls=xAudioUrls(),list=Object.keys(urls),c=await caches.open(XAUDIO_CACHE),ok=0,fail=0;
+ for(var i=0;i<list.length;i++){box.innerHTML='Pobieranie '+(i+1)+'/'+list.length+'…';var got=false;
+  for(var u of [list[i],urls[list[i]]]){try{var r=await fetch(u,{mode:'cors',credentials:'omit'});if(r.ok){await c.put(u,r);got=true;break}}catch(e){}}
+  got?ok++:fail++}
+ box.innerHTML=fail?'Pobrano '+ok+' z '+list.length+'. Nie udało się pobrać '+fail+' – sprawdź internet i spróbuj ponownie.':'✓ Gotowe – nagrania ATC działają teraz bez internetu.';xPageSettingsAudio()}
+async function xAudioClear(){try{await caches.delete(XAUDIO_CACHE)}catch(e){}xPageSettingsAudio()}
+
+// ---------- progress transfer ----------
+function xValid(x){return x&&['done','scores','tests','words','notes'].every(function(k){return x[k]&&typeof x[k]==='object'&&!Array.isArray(x[k])})}
+function xMerge(a,b){var r=JSON.parse(JSON.stringify(a));
+ Object.keys(b.done||{}).forEach(function(k){if(b.done[k])r.done[k]=true});
+ ['scores','tests','grammarResults','vocabResults'].forEach(function(o){if(!b[o])return;r[o]=r[o]||{};Object.keys(b[o]).forEach(function(k){var x=r[o][k],y=b[o][k];if(!x||typeof y!=='object'){r[o][k]=y;return}r[o][k]=Object.assign({},x,{best:Math.max(x.best||0,y.best||0)})})});
+ Object.keys(b.words||{}).forEach(function(k){r.words[k]=!!(r.words[k]||b.words[k])});
+ Object.keys(b.notes||{}).forEach(function(k){if(!r.notes[k])r.notes[k]=b.notes[k]});
+ r.srs=r.srs||{};Object.keys(b.srs||{}).forEach(function(k){var x=r.srs[k],y=b.srs[k];if(!x||(y.reps>x.reps)||(y.reps===x.reps&&y.due>x.due))r.srs[k]=y});
+ r.srsNew=r.srsNew||{};Object.keys(b.srsNew||{}).forEach(function(k){r.srsNew[k]=Math.max(r.srsNew[k]||0,b.srsNew[k])});
+ r.act=r.act||{};Object.keys(b.act||{}).forEach(function(d){var x=r.act[d]||(r.act[d]={});Object.keys(b.act[d]).forEach(function(k){x[k]=Math.max(x[k]||0,b.act[d][k])})});
+ var seen={};r.exams=(r.exams||[]).concat(b.exams||[]).filter(function(e){var s=JSON.stringify(e);if(seen[s])return false;seen[s]=1;return true}).sort(function(p,q){return p.t-q.t});
+ var A=r.rbStats||{done:0,perfect:0,hist:[]},B=b.rbStats||{done:0,perfect:0,hist:[]},hs={};r.rbStats={done:Math.max(A.done||0,B.done||0),perfect:Math.max(A.perfect||0,B.perfect||0),hist:(A.hist||[]).concat(B.hist||[]).filter(function(h){var s=JSON.stringify(h);if(hs[s])return false;hs[s]=1;return true}).sort(function(p,q){return (p.t||0)-(q.t||0)}).slice(-300)};
+ r.bestStreak=Math.max(a.bestStreak||0,b.bestStreak||0);r.version5=true;return r}
+var xIncomingData=null;
+function xIncoming(x){if(!xValid(x)){$('xTransferMsg').innerHTML='<div class="note bad">To nie jest prawidłowa kopia postępów.</div>';return}
+ xIncomingData=x;var d=Object.keys(x.done).filter(function(k){return x.done[k]}).length,w=Object.keys(x.words).filter(function(k){return x.words[k]}).length;
+ $('xTransferMsg').innerHTML='<div class="note"><b>Wczytano kopię:</b> '+d+' ukończonych dni, '+w+' opanowanych słów.<br>Połączenie zachowa najlepsze wyniki z obu urządzeń.<p class="row">'+btn('Połącz z obecnymi','xApplyIncoming(true)','')+btn('Zastąp obecne','xApplyIncoming(false)')+btn('Anuluj',"xIncomingData=null;$('xTransferMsg').innerHTML=''")+'</p></div>'}
+function xApplyIncoming(merge){var x=xIncomingData;if(!x)return;state=merge?xMerge(state,x):x;state.act||={};state.srs||={};state.srsNew||={};state.rbStats||={done:0,perfect:0,hist:[]};state.exams||=[];try{migrate5()}catch(e){}day=Math.max(0,Math.min(99,+state.day||0));vocabWeek=-1;save();xIncomingData=null;render();$('xTransferMsg').innerHTML='<div class="note good">✓ Postępy '+(merge?'połączone':'zastąpione')+'.</div>'}
+function xStateJSON(){return JSON.stringify(state)}
+async function xShareFile(){var json=xStateJSON(),name='icao-postepy-'+xISO()+'.json',blob=new Blob([json],{type:'application/json'});
+ try{var f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ICAO Academy – postępy'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ downloadBlob(blob,name)}
+async function xLoadFile(input){var f=input.files&&input.files[0];if(!f)return;try{xIncoming(JSON.parse(await f.text()))}catch(e){xIncoming(null)}input.value=''}
+function xB64(bytes){var s='';for(var i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s)}
+function xUnB64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function xMakeCode(){var bytes=new TextEncoder().encode(xStateJSON()),code;
+ if(window.CompressionStream){var buf=await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();code='ICAO1G:'+xB64(new Uint8Array(buf))}else code='ICAO1B:'+xB64(bytes);
+ $('xCodeOut').value=code;$('xCodeBox').classList.remove('hidden')}
+async function xCopyCode(){var t=$('xCodeOut');try{await navigator.clipboard.writeText(t.value);$('xCopyMsg').textContent='✓ Skopiowano'}catch(e){t.select();try{document.execCommand('copy');$('xCopyMsg').textContent='✓ Skopiowano'}catch(e2){$('xCopyMsg').textContent='Zaznacz i skopiuj ręcznie.'}}}
+async function xReadCode(){var c=($('xCodeIn').value||'').trim().replace(/\s+/g,'');try{var json;
+ if(c.indexOf('ICAO1G:')===0){json=await new Response(new Blob([xUnB64(c.slice(7))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+ else if(c.indexOf('ICAO1B:')===0){json=new TextDecoder().decode(xUnB64(c.slice(7)))}else throw Error();xIncoming(JSON.parse(json))}catch(e){xIncoming(null)}}
+
+// ---------- Settings ----------
+function xPageSettings(){var tp=xThemePref();
+ $('main').innerHTML='<div class="hero"><h2>Ustawienia i dane</h2><p>Wygląd, nagrania offline i przenoszenie postępów między urządzeniami.</p></div>'+
+ '<div class="panel"><h2>Wygląd</h2><div class="xseg">'+[['auto','Automatycznie'],['light','☀️ Jasny'],['dark','🌙 Ciemny']].map(function(o){return '<button class="'+(tp===o[0]?'on':'')+'" onclick="xSetTheme(\''+o[0]+'\')">'+o[1]+'</button>'}).join('')+'</div><p class="muted small">„Automatycznie” – tak jak w ustawieniach telefonu.</p></div>'+
+ '<div class="panel"><h2>Przenieś postępy</h2><p>Postępy są zapisywane na tym urządzeniu. Żeby przenieść je na telefon lub komputer, wyślij plik albo kod i wczytaj go na drugim urządzeniu. Przy wczytywaniu możesz <b>połączyć</b> postępy z obu urządzeń.</p>'+
+  '<h3>1. Plik</h3><p class="row">'+btn('📤 Wyślij plik z postępami','xShareFile()','')+'<label class="tag" style="padding:10px 14px;cursor:pointer">📥 Wczytaj plik<input type="file" accept=".json,application/json" class="hidden" onchange="xLoadFile(this)"></label></p>'+
+  '<h3>2. Kod tekstowy</h3><p class="muted">Wygodne przez komunikator lub e-mail do siebie.</p><p>'+btn('Utwórz kod','xMakeCode()')+'</p><div id="xCodeBox" class="hidden"><textarea id="xCodeOut" readonly style="min-height:80px;font-size:12px"></textarea><p class="row">'+btn('Kopiuj kod','xCopyCode()','')+'<span id="xCopyMsg" class="good"></span></p></div>'+
+  '<textarea id="xCodeIn" placeholder="Wklej tutaj kod z drugiego urządzenia (zaczyna się od ICAO1…)" style="min-height:70px;font-size:12px"></textarea><p>'+btn('Wczytaj kod','xReadCode()','')+'</p><div id="xTransferMsg"></div></div>'+
+ '<div class="panel"><h2>Nagrania ATC offline</h2><div id="xAudioSet">…</div></div>'+
+ '<div class="panel"><h2>Powtórki fiszek</h2><p>Nowe słowa dziennie: <select style="width:auto" onchange="state.srsLimit=+this.value;save()">'+[5,10,15,20,30].map(function(n){return '<option '+((state.srsLimit||10)===n?'selected':'')+'>'+n+'</option>'}).join('')+'</select></p></div>'+
+ '<div class="panel"><h2>O aplikacji</h2><p>ICAO Flight Academy '+XV+' · materiał treningowy, nie oficjalny egzamin ICAO.</p></div>';
+ xPageSettingsAudio()}
+async function xPageSettingsAudio(){var el=$('xAudioSet');if(!el)return;if(!xCanOffline()){el.innerHTML='<p class="muted">Dostępne w zainstalowanej aplikacji (z ikoną na ekranie głównym).</p>';return}
+ var st=await xAudioStatus();if(!$('xAudioSet'))return;var full=st&&st.n===st.total;
+ el.innerHTML='<p>Autentyczne nagrania ATC (Nice, ATIS Schiphol, Tuluza, Orly) można zapisać w aplikacji, żeby działały bez internetu – również w samolocie. Ok. 25–35 MB.</p><p><b>'+(st?st.n+'/'+st.total+' pobrane':'')+'</b></p><p class="row">'+(full?btn('Usuń pobrane nagrania','xAudioClear()'):btn('⬇ Pobierz nagrania','xAudioDownload()',''))+'</p><div id="xAudioBox" class="muted"></div><p class="muted small">Wbudowane komunikaty kursu (24 nagrania RTF) i zdjęcia działają offline zawsze. Korpusy z Hugging Face wymagają internetu.</p>'}
+
+// ---------- extra panels on existing pages ----------
+var xTests0=tests;tests=function(){xTests0();$('main').insertAdjacentHTML('afterbegin','<div class="panel"><div class="row spread"><div><h2 style="margin:0">⏱️ Pełna symulacja egzaminu z zegarem</h2><p class="muted" style="margin:4px 0 0">5 części jak na egzaminie ICAO · ok. 20 minut · nagrywanie odpowiedzi</p></div>'+btn('Start',"navigate('exam')",'')+'</div></div>')};
+var xProgress0=progress;progress=function(){xProgress0();var h=state.rbStats.hist||[],ex=state.exams||[];
+ $('main').querySelector('.grid').insertAdjacentHTML('beforeend','<div class="stat"><strong>'+xStreak()+' / '+Math.max(state.bestStreak||0,xStreak())+'</strong>seria dni / rekord</div><div class="stat"><strong>'+(state.rbStats.done||0)+'</strong>readbacków ('+(state.rbStats.perfect||0)+' bezbłędnych)</div><div class="stat"><strong>'+ex.length+'</strong>symulacji egzaminu</div>');
+ if(ex.length)$('main').insertAdjacentHTML('beforeend','<div class="panel"><h2>Historia symulacji egzaminu</h2>'+ex.slice().reverse().map(function(e){return '<div class="word"><span><b>'+date(e.d)+'</b><br><small>Radio: '+(e.radio==null?'—':e.radio+'%')+' · samoocena: '+Object.values(e.self||{}).join(' / ')+'</small></span><b>Poziom ~'+(e.lvl||'—')+'</b></div>'}).join('')+'</div>')};
+// ===== Spaced repetition (SRS) for all course vocabulary =====
+var XORDER=(function(){var seen={},out=[];BLOCKS5.forEach(function(b){b.ids.forEach(function(k){if(!seen[k]&&WORDS5[k]){seen[k]=1;out.push(k)}})});ALL5.forEach(function(k){if(!seen[k]){seen[k]=1;out.push(k)}});return out})();
+function xIntroduced(){var li=xTodayLesson();Object.keys(state.done).forEach(function(k){if(state.done[k]&&+k>li)li=+k});
+ var set={};if(li>=81)ALL5.forEach(function(k){set[k]=1});else{var b=+DATA.lessons[li].block;ALL5.forEach(function(k){if(firstBlock5[k]<=b)set[k]=1})}
+ Object.keys(state.words).forEach(function(k){if(k.indexOf('v5:')===0&&WORDS5[k.slice(3)])set[k.slice(3)]=1});return set}
+function xSrsSync(){var td=xTD();ALL5.forEach(function(k){if(mastered5(k)&&!state.srs[k])state.srs[k]={due:td+1+xHash(k)%7,ivl:7,ef:2.5,reps:2,lapses:0}})}
+function xSrsDue(){var td=xTD();return Object.keys(state.srs).filter(function(k){return WORDS5[k]&&state.srs[k].due<=td}).sort(function(a,b){return state.srs[a].due-state.srs[b].due})}
+function xSrsNewList(){var intro=xIntroduced();return XORDER.filter(function(k){return intro[k]&&!state.srs[k]&&!mastered5(k)})}
+function xSrsNewLeft(){return Math.max(0,(state.srsLimit||10)-(state.srsNew[xISO()]||0))}
+function xSrsCounts(){xSrsSync();var due=xSrsDue().length,fresh=Math.min(xSrsNewLeft(),xSrsNewList().length);return {due:due,fresh:fresh,total:due+fresh}}
+function xIvl(c,g){if(g===0)return 0;if(g===1)return c.reps===0?1:Math.max(1,Math.round((c.ivl||1)*1.2));if(g===2)return c.reps===0?1:c.reps===1?3:Math.round(Math.max(c.ivl,1)*c.ef);return c.reps===0?3:c.reps===1?6:Math.round(Math.max(c.ivl,1)*c.ef*1.3)}
+function xIvlTxt(d){return d<1?'za chwilę':d<30?d+' d':d<365?Math.round(d/30)+' mies.':Math.round(d/365)+' r.'}
+var xS=null;
+function xSrsStart(){xSrsSync();var due=xSrsDue(),fresh=xSrsNewList().slice(0,xSrsNewLeft());xS={queue:due.concat(fresh),newSet:{},shown:false,n:0,good:0,total:due.length+fresh.length};fresh.forEach(function(k){xS.newSet[k]=1});xPageSrs()}
+function xPageSrs(){var c=xSrsCounts();
+ if(!xS||!xS.queue.length){var finished=xS&&xS.n>0;var td=xTD(),fc=[];for(var i=1;i<=7;i++)fc.push(Object.keys(state.srs).filter(function(k){return state.srs[k].due===td+i}).length);
+  var maxf=Math.max.apply(null,fc.concat([1])),days=['nd','pn','wt','śr','cz','pt','sb'],inSrs=Object.keys(state.srs).length,longT=Object.keys(state.srs).filter(function(k){return state.srs[k].ivl>=21}).length;
+  $('main').innerHTML='<div class="hero"><div class="eyebrow">POWTÓRKI FISZEK</div><h2>'+(finished?'Brawo! 🎉':'Powtórki na dziś')+'</h2><p>'+(finished?'Powtórzone: '+xS.n+' · pamiętane: '+xS.good+'. ':'')+'Aplikacja sama pilnuje, kiedy wrócić do słowa: trudne częściej, opanowane coraz rzadziej.</p></div>'+
+  '<div class="panel">'+(c.total?'<div class="xstats"><div class="stat"><strong>'+c.due+'</strong>do powtórki</div><div class="stat"><strong>'+c.fresh+'</strong>nowe słowa</div></div><p>'+btn('Zacznij ('+c.total+')','xSrsStart()','xbig')+'</p>':'<p><b>Na dziś wszystko powtórzone ✓</b></p><p class="muted">Kolejne słowa pojawią się w następnych dniach. Możesz poćwiczyć dodatkowo w zakładce Słownictwo.</p><p>'+btn('Słownictwo →',"navigate('vocab')")+'</p>')+'</div>'+
+  '<div class="panel"><h3>Najbliższe 7 dni</h3><div class="xmini">'+fc.map(function(v,i){var dt=new Date((td+i+1)*864e5);return '<div><i style="height:'+Math.round(v/maxf*34)+'px"></i>'+v+'<br>'+days[dt.getUTCDay()]+'</div>'}).join('')+'</div><p class="muted small">W powtórkach: '+inSrs+' słów · w pamięci długotrwałej (21+ dni): '+longT+'</p></div>';return}
+ var k=xS.queue[0],w=WORDS5[k],card=state.srs[k]||{due:0,ivl:0,ef:2.5,reps:0,lapses:0},en2pl=card.reps>=2&&xHash(k+xISO())%2===1;
+ var ex=w.cloze?esc(w.cloze).replace('___','<b>'+esc(w.en)+'</b>'):'';
+ var front=en2pl?'<small>Co to znaczy?</small><div class="q">'+esc(w.en)+'</div>':'<small>Powiedz po angielsku</small><div class="q">'+esc(w.pl)+'</div>';
+ var back=en2pl?'<div class="a">'+esc(w.pl)+'</div>':'<div class="a">'+esc(w.en)+'</div>';
+ var gr=[[0,'Nie wiem','g0'],[1,'Trudne','g1'],[2,'Wiem','g2'],[3,'Łatwe','g3']];
+ $('main').innerHTML='<div class="panel"><div class="row spread"><b>🔁 Powtórki</b><span class="muted">'+(xS.newSet[k]?'<span class="tag">NOWE</span> ':'')+'zostało '+xS.queue.length+'</span></div><div class="xprog" style="margin:8px 0 14px"><i style="width:'+Math.round(xS.n/Math.max(1,xS.n+xS.queue.length)*100)+'%"></i></div>'+
+ '<div class="xcard" onclick="'+(xS.shown?'':'xSrsShow()')+'" role="button" tabindex="0">'+front+(xS.shown?back+(ex?'<div class="ex">'+ex+'</div>':'')+'<small>'+esc(wordTag5(k))+'</small>':'<small style="margin-top:14px">Pomyśl odpowiedź, potem stuknij kartę</small>')+'</div>'+
+ (xS.shown?'<div class="xgrades">'+gr.map(function(g){return '<button class="'+g[2]+'" onclick="xSrsGrade('+g[0]+')">'+g[1]+'<small>'+xIvlTxt(xIvl(card,g[0]))+'</small></button>'}).join('')+'</div>':'<p>'+btn('Pokaż odpowiedź','xSrsShow()','xbig')+'</p>')+
+ '<p class="row" style="margin-top:12px">'+btn('🔊 Wymowa','xSpeakCur()')+btn('Zakończ',"xS.queue=[];xPageSrs()")+'</p></div>'}
+function xSpeakCur(){if(xS&&xS.queue.length)speak(WORDS5[xS.queue[0]].en)}
+function xSrsShow(){if(!xS||!xS.queue.length)return;xS.shown=true;xPageSrs()}
+function xSrsGrade(g){if(!xS||!xS.queue.length||!xS.shown)return;var k=xS.queue.shift(),td=xTD(),iso=xISO(),wasNew=!state.srs[k];
+ var c=state.srs[k]||{due:td,ivl:0,ef:2.5,reps:0,lapses:0};var ivl=xIvl(c,g);
+ if(g===0){c.reps=0;c.lapses++;c.ivl=0;c.due=td;c.ef=Math.max(1.3,c.ef-.2);state.words['v5:'+k]=false;xS.queue.splice(Math.min(3,xS.queue.length),0,k)}
+ else{if(g===1)c.ef=Math.max(1.3,c.ef-.15);if(g===3)c.ef=Math.min(3.2,c.ef+.15);c.ivl=ivl;c.reps++;c.due=td+ivl;if(g>=2){state.words['v5:'+k]=true;xS.good++}}
+ state.srs[k]=c;if(wasNew)state.srsNew[iso]=(state.srsNew[iso]||0)+1;xS.n++;xS.shown=false;markAct('s');save();xPageSrs();xNav()}
+document.addEventListener('keydown',function(e){if(page!=='srs'||!xS||!xS.queue.length)return;var t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+ if(!xS.shown&&(e.key===' '||e.key==='Enter')){e.preventDefault();xSrsShow()}else if(xS.shown&&/^[1-4]$/.test(e.key)){xSrsGrade(+e.key-1)}});
+// vocabulary answers in tests also feed the repetition schedule
+var xCheckQs0=checkQs;checkQs=function(qs,id,key){var p=xCheckQs0(qs,id,key);try{var td=xTD(),touched=false;qs.forEach(function(q,i){if(!q.vocabId||!WORDS5[q.vocabId])return;var el=$(id+i);if(!el)return;var ok=wordMatch5(el.value,q.a),c=state.srs[q.vocabId];touched=true;
+ if(!ok){if(c){c.due=td;c.reps=0;c.lapses++;c.ivl=0}}else if(!c)state.srs[q.vocabId]={due:td+3,ivl:3,ef:2.5,reps:1,lapses:0}});if(touched){markAct('t');save();xNav()}}catch(e){}return p};
+// ===== Readback trainer: generated ATC instructions + course recordings, speech recognition =====
+var XD={0:'zero',1:'one',2:'two',3:'tree',4:'four',5:'fife',6:'six',7:'seven',8:'eight',9:'niner'};
+function xSayD(s){return String(s).split('').map(function(c){return c==='.'?'decimal':XD[c]||c}).join(' ')}
+function xSayAlt(n){var t=Math.floor(n/1000),h=Math.round(n%1000/100);return (t?xSayD(t)+' thousand':'')+(h?' '+xSayD(h)+' hundred':'')}
+function xPick(a){return a[Math.floor(Math.random()*a.length)]}
+function xRint(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function xRe(src){return new RegExp(src)}
+function xNumRe(v){v=String(v).replace(/^0+(?=\d)/,'');return xRe('(^|[^0-9.])0*'+v.replace('.','\\.?')+'($|[^0-9])')}
+var XNATO='alfa bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu'.split(' ');
+var XWD={zero:'0',oh:'0',one:'1',won:'1',two:'2',three:'3',tree:'3',four:'4',fower:'4',for:'',five:'5',fife:'5',six:'6',seven:'7',eight:'8',nine:'9',niner:'9',ten:'10'};
+function xNorm(s){var t=String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l');
+ t=t.replace(/(\d),(\d{3})/g,'$1$2').replace(/take-?off/g,'take off').replace(/\blineup\b/g,'line up').replace(/x-ray/g,'xray').replace(/\balpha\b/g,'alfa').replace(/\bjuliet\b/g,'juliett').replace(/\bwhisky\b/g,'whiskey').replace(/o['’]?\s?clock/g,' oclock').replace(/flight\s?level/g,' fl ').replace(/\bf\.?\s?l\.?\b/g,' fl ').replace(/\bq\.?\s?n\.?\s?h\b/g,' qnh ');
+ t=t.replace(/(\d)\.(\d)/g,'$1 decimal $2').replace(/[^a-z0-9 ]/g,' ').replace(/([a-z])(\d)/g,'$1 $2').replace(/(\d)([a-z])/g,'$1 $2');
+ t=t.split(/\s+/).map(function(w){return w==='for'?w:(XWD[w]!==undefined?XWD[w]:w)}).join(' ');
+ t=t.replace(/\b(\d+) thousand (\d) hundred\b/g,function(_,a,b){return String(+a*1000+ +b*100)}).replace(/\b(\d+) thousand\b/g,function(_,a){return String(+a*1000)}).replace(/\b(\d) hundred\b/g,function(_,a){return String(+a*100)});
+ for(var i=0;i<6;i++)t=t.replace(/\b(\d+) (\d+)\b/g,'$1$2');
+ t=t.replace(/(\d) (?:decimal|point|dot) (\d)/g,'$1.$2');
+ t=t.split(' ').map(function(w){var j=XNATO.indexOf(w);return j>=0?String.fromCharCode(97+j):w}).join(' ');
+ return ' '+t.replace(/\s+/g,' ').trim()+' '}
+var XCS=[['Sierra Papa Kilo Tango Romeo','SP-KTR','ktr'],['Sierra Papa Mike Alfa Xray','SP-MAX','max'],['Sierra Papa Lima Oscar Tango','SP-LOT','lot'],['Sierra Papa Delta Bravo Echo','SP-DBE','dbe'],['Sierra Papa Golf Foxtrot November','SP-GFN','gfn'],['Sierra Papa Romeo Whiskey Charlie','SP-RWC','rwc'],['Sierra Papa Echo Victor Alfa','SP-EVA','eva']];
+var XRWY=['27','09','29','11','33','15','36','18'],XTWY=['Alfa','Bravo','Charlie','Delta','Echo'],XHP=['A1','A2','B1','B2','C1','D'];
+var XFREQ=['118.3','121.805','124.725','128.88','119.15','134.875','127.23','122.1','120.9','136.45'];
+var XST=[['Warsaw Radar','warsaw radar'],['Warsaw Approach','warsaw approach'],['Krakow Tower','krakow tower'],['Gdansk Ground','gdansk ground'],['Poznan Approach','poznan approach'],['Warsaw Information','warsaw information'],['Katowice Tower','katowice tower']];
+function xW(label,re){return {l:label,re:typeof re==='string'?xRe(re):re}}
+function xNoHundreds(n){return n%1000}
+var XGEN={
+ climb:function(){var a=xPick([2000,2500,3000,3500,4000,4500,5000,6000]),q=xRint(995,1030);return {g:'air',atc:'climb to altitude '+xSayAlt(a)+' feet, QNH '+xSayD(q),model:'Climb to altitude '+a+' feet, QNH '+q,els:[xW('climb','\\bclimb'),xW(a+' ft',xNumRe(a)),xW('QNH '+q,xNumRe(q))]}},
+ descend:function(){var f=xPick([60,70,80,90,100,110,120,140,150,160,180,200,240]),f3=String(f).padStart(3,'0');return {g:'air',atc:'descend to flight level '+xSayD(f3),model:'Descend to flight level '+f3,els:[xW('descend','\\bdescend'),xW('FL'+f3,xNumRe(f))]}},
+ heading:function(){var d=xPick(['left','right']),h=String(xRint(1,36)*10).padStart(3,'0');return {g:'air',atc:'turn '+d+' heading '+xSayD(h),model:'Turn '+d+' heading '+h,els:[xW(d,'\\b'+d+'\\b'),xW('heading '+h,xNumRe(+h))]}},
+ contact:function(){var s=xPick(XST),f=xPick(XFREQ);return {g:'air',atc:'contact '+s[0]+' '+xSayD(f),model:s[0]+' '+f,els:[xW(f,xNumRe(f))],tip:'Przy zmianie częstotliwości powtórz zawsze częstotliwość (nazwa organu jest mile widziana).'}},
+ squawk:function(){var c;do{c=[0,0,0,0].map(function(){return xRint(0,7)}).join('')}while(/^(7500|7600|7700|0000)$/.test(c));return {g:'air',atc:'squawk '+xSayD(c),model:'Squawk '+c,els:[xW('squawk '+c,xNumRe(c))]}},
+ speed:function(){var s=xPick([140,150,160,170,180,200,210,220,250]);return {g:'air',atc:'reduce speed to '+xSayD(s)+' knots',model:'Reduce speed '+s+' knots',els:[xW('speed '+s,xNumRe(s))]}},
+ qnh:function(){var q=xRint(990,1032);return {g:'air',atc:'QNH '+xSayD(q),model:'QNH '+q,els:[xW('QNH '+q,xNumRe(q))]}},
+ taxi:function(){var h=xPick(XHP),r=xPick(XRWY),v=xPick(XTWY),hl=h[0].toLowerCase(),hd=h.slice(1);return {g:'ground',atc:'taxi to holding point '+XNATO[hl.charCodeAt(0)-97].replace(/^./,function(c){return c.toUpperCase()})+(hd?' '+xSayD(hd):'')+', runway '+xSayD(r)+', via '+v,model:'Taxi to holding point '+h+', runway '+r+', via '+v,els:[xW('holding point '+h,'\\b'+hl+(hd?' ?'+hd:'')+'\\b'),xW('runway '+r,xNumRe(r)),xW('via '+v,'\\bvia '+v[0].toLowerCase()+'\\b')]}},
+ hold:function(){var r=xPick(XRWY);return {g:'ground',atc:'hold short of runway '+xSayD(r),model:'Holding short runway '+r,els:[xW('hold short','\\bhold(ing)? short'),xW('runway '+r,xNumRe(r))]}},
+ cross:function(){var r=xPick(XRWY);return {g:'ground',atc:'cross runway '+xSayD(r)+', report vacated',model:'Cross runway '+r+', wilco',els:[xW('cross','\\bcross'),xW('runway '+r,xNumRe(r))]}},
+ lineup:function(){var r=xPick(XRWY);return {g:'ground',atc:'runway '+xSayD(r)+', line up and wait',model:'Runway '+r+', line up and wait',els:[xW('runway '+r,xNumRe(r)),xW('line up and wait','\\bline up( and)? wait')]}},
+ takeoff:function(){var r=xPick(XRWY),w=String(xRint(+r.slice(0,2)-3,+r.slice(0,2)+3)*10%360||360).padStart(3,'0'),k=xRint(4,18);return {g:'ground',atc:'runway '+xSayD(r)+', cleared for take-off, wind '+xSayD(w)+' degrees '+xSayD(k)+' knots',model:'Runway '+r+', cleared for take-off',els:[xW('runway '+r,xNumRe(r)),xW('cleared for take-off','\\bclear(ed)? for take off')],tip:'Wiatru nie musisz powtarzać – kluczowe są droga startowa i zezwolenie.'}},
+ land:function(){var r=xPick(XRWY),w=String(xRint(+r.slice(0,2)-3,+r.slice(0,2)+3)*10%360||360).padStart(3,'0'),k=xRint(4,16);return {g:'ground',atc:'runway '+xSayD(r)+', cleared to land, wind '+xSayD(w)+' degrees '+xSayD(k)+' knots',model:'Runway '+r+', cleared to land',els:[xW('runway '+r,xNumRe(r)),xW('cleared to land','\\bclear(ed)? to land')],tip:'Wiatru nie musisz powtarzać – kluczowe są droga startowa i zezwolenie.'}}
+};
+var XAIR=['climb','descend','heading','contact','squawk','speed','qnh'],XGROUND=['taxi','hold','cross','lineup','takeoff','land'];
+function xGenItem(level){var cs=xPick(XCS),parts;
+ if(level<=1)parts=[XGEN[xPick(XAIR.concat(XGROUND))]()];
+ else{var pool=XAIR.filter(function(k){return k!=='qnh'||level>2}).slice(),n=level===2?2:3;parts=[];while(parts.length<n){var k=pool.splice(Math.floor(Math.random()*pool.length),1)[0];if(k==='climb'&&parts.some(function(p){return /descend/.test(p.model)}))continue;if(k==='descend'&&parts.some(function(p){return /Climb/.test(p.model)}))continue;parts.push(XGEN[k]())}}
+ var els=[].concat.apply([],parts.map(function(p){return p.els}));els.push({l:'znak wywoławczy',cs:cs[2]});
+ return {kind:'gen',atc:cs[0]+', '+parts.map(function(p){return p.atc}).join(', '),shown:cs[1]+', '+parts.map(function(p){return p.model}).join(', '),model:parts.map(function(p){return p.model}).join(', ')+', '+cs[1],els:els,tips:parts.map(function(p){return p.tip}).filter(Boolean)}}
+function xCourseItem(i){var r=RTF4[i];return {kind:'course',idx:i,title:r.title,atc:r.en,shown:r.en,model:r.reply,pl:r.pl,hint:r.hint,keys:r.replyKeys.concat([r.call])}}
+function xScore(it,text){if(it.kind==='course'){var res=radioKeys4(text,it.keys);return res.map(function(p){return {l:p[0],ok:p[1]}})}
+ var n=xNorm(text),compact=n.replace(/[^a-z]/g,'');return it.els.map(function(e){return {l:e.l,ok:e.cs?compact.indexOf(e.cs)>=0:e.re.test(n)}})}
+
+// --- speech recognition helper ---
+var xRec=null,xRecOn=false;
+function xSR(){return window.SpeechRecognition||window.webkitSpeechRecognition}
+function xMicStop(){if(xRec){try{xRec.abort()}catch(e){}}xRec=null;xRecOn=false}
+function xMic(btnId,areaId,onDone){var SR=xSR();if(!SR)return;if(xRecOn){try{xRec.stop()}catch(e){}return}
+ var r=new SR();r.lang='en-GB';r.interimResults=true;r.maxAlternatives=4;r.continuous=false;var alts=[],finalText='';
+ try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+ r.onresult=function(ev){var interim='';finalText='';alts=[];for(var i=0;i<ev.results.length;i++){var res=ev.results[i];if(res.isFinal){finalText+=res[0].transcript+' ';for(var j=0;j<res.length;j++)alts.push(res[j].transcript)}else interim+=res[0].transcript}var a=$(areaId);if(a)a.value=(finalText+interim).trim()};
+ r.onerror=function(ev){var m=$('xMicMsg');if(m)m.textContent=ev.error==='not-allowed'||ev.error==='service-not-allowed'?'Brak zgody na mikrofon – włącz ją w ustawieniach przeglądarki albo wpisz odpowiedź.':ev.error==='no-speech'?'Nic nie usłyszałem – spróbuj jeszcze raz.':'Rozpoznawanie mowy niedostępne ('+ev.error+'). Wpisz odpowiedź.'};
+ r.onend=function(){xRecOn=false;var b=$(btnId);if(b){b.classList.remove('on');b.textContent='🎤'}if(xRec===r){xRec=null;if(finalText.trim()&&onDone)onDone(finalText.trim(),alts)}};
+ xRec=r;xRecOn=true;var b=$(btnId);if(b){b.classList.add('on');b.textContent='■'}var m=$('xMicMsg');if(m)m.textContent='Słucham… mów teraz.';try{r.start()}catch(e){xRecOn=false}}
+
+// --- page ---
+var xR={mode:'gen',level:1,speed:'n',show:false,n:0,ok:0,sum:0,cur:null,done:false,plays:0,order:[]};
+function xRSpeed(){return xR.speed==='s'?.72:xR.speed==='f'?1.05:.9}
+function xRNew(){xR.done=false;xR.plays=0;if(xR.mode==='course'){if(!xR.order.length){xR.order=RTF4.map(function(_,i){return i}).sort(function(){return Math.random()-.5})}xR.cur=xCourseItem(xR.order.shift())}else xR.cur=xGenItem(xR.level)}
+function xRPlay(){var it=xR.cur;if(!it)return;xR.plays++;document.querySelectorAll('audio').forEach(function(a){a.pause()});
+ if(it.kind==='course'&&RTF4[it.idx].audio){var a=$('xRAudio');if(a){a.playbackRate=xR.speed==='s'?.85:xR.speed==='f'?1.1:1;a.currentTime=0;a.play().catch(function(){speak(it.atc,xRSpeed())})}}else speak(it.atc,xRSpeed());
+ var p=$('xPlays');if(p)p.textContent=xR.plays>1?'odtworzono '+xR.plays+'×':''}
+function xRSet(k,v){xR[k]=v;if(k==='mode'||k==='level'){xR.n=0;xR.ok=0;xR.sum=0;xR.order=[];xRNew()}xPageRadio()}
+function xRCheck(text,alts){var it=xR.cur;if(!it||xR.done)return;text=text!=null?text:($('xRAns')?$('xRAns').value:'');if(!text.trim()){var m=$('xMicMsg');if(m)m.textContent='Najpierw powiedz albo wpisz readback.';return}
+ var best=null;[text].concat(alts||[]).forEach(function(t){var s=xScore(it,t),n=s.filter(function(x){return x.ok}).length;if(!best||n>best.n)best={t:t,s:s,n:n}});
+ it.answer=best.t;it.res=best.s;xR.done=true;xR.n++;var frac=best.n/best.s.length;it.frac=frac;xR.sum+=frac;if(frac===1)xR.ok++;
+ state.rbStats.done=(state.rbStats.done||0)+1;if(frac===1)state.rbStats.perfect=(state.rbStats.perfect||0)+1;state.rbStats.hist.push({t:Date.now(),ok:frac===1?1:0,f:Math.round(frac*100)});if(state.rbStats.hist.length>300)state.rbStats.hist=state.rbStats.hist.slice(-300);
+ markAct('r');save();xPageRadio()}
+function xRRetry(){var it=xR.cur;if(!it||!xR.done)return;xR.done=false;xR.n--;xR.sum-=it.frac||0;if(it.frac===1)xR.ok--;xR.plays=0;xPageRadio()}
+function xPageRadio(){if(!xR.cur)xRNew();var it=xR.cur,SR=!!xSR(),seg=function(k,opts){return '<div class="xseg">'+opts.map(function(o){return '<button class="'+(xR[k]===o[0]?'on':'')+'" onclick="xRSet(\''+k+'\','+JSON.stringify(o[0]).replace(/"/g,"'")+')">'+o[1]+'</button>'}).join('')+'</div>'};
+ var today=(state.act[xISO()]||{}).r||0;
+ var head='<div class="hero"><div class="eyebrow">TRENING RTF · READBACK</div><h2>Usłysz i powtórz</h2><p>Posłuchaj instrukcji kontrolera i powtórz ją na głos jak pilot: najważniejsze wartości, a na końcu znak wywoławczy.</p><div class="xrow"><span class="xchip">Dziś: '+today+'</span><span class="xchip">Sesja: '+xR.ok+'/'+xR.n+' bezbłędnie</span></div></div>';
+ var settings='<div class="panel"><div class="xrow" style="gap:12px">'+seg('mode',[['gen','Generator'],['course','Nagrania kursu (24)']])+(xR.mode==='gen'?seg('level',[[1,'1 polecenie'],[2,'2'],[3,'3']]):'')+seg('speed',[['s','🐢'],['n','Normalnie'],['f','🐇']])+'</div></div>';
+ var body='<div class="panel">'+(it.kind==='course'?'<div class="step-label">'+esc(it.title)+'</div>'+(RTF4[it.idx].audio?'<audio id="xRAudio" class="hidden" src="data:audio/mpeg;base64,'+RTF4[it.idx].audio+'"></audio>':''):'<div class="step-label">INSTRUKCJA '+(xR.n+(xR.done?0:1))+'</div>')+
+  '<p class="row">'+btn('▶ Odtwórz instrukcję','xRPlay()','')+'<span id="xPlays" class="muted small"></span></p>'+
+  (xR.show||xR.done?'<div class="xatc">'+esc(it.kind==='course'?it.shown:it.shown)+'</div>':'<p><label class="muted"><input type="checkbox" onchange="xR.show=this.checked;xPageRadio()"> pokaż tekst (łatwiej)</label></p>')+
+  (!xR.done?(SR?'<div style="text-align:center"><button id="xMicBtn" class="xmic" onclick="xMic(\'xMicBtn\',\'xRAns\',xRCheck)" aria-label="Mów">🎤</button><div id="xMicMsg" class="muted small">Stuknij mikrofon i powiedz readback</div></div>':'<p id="xMicMsg" class="muted small">Ta przeglądarka nie rozpoznaje mowy – wpisz readback (na Androidzie działa w Chrome).</p>')+
+   '<textarea id="xRAns" class="xans" placeholder="'+(SR?'…albo wpisz readback tutaj':'Wpisz readback, np. Climb to altitude 3000 feet, QNH 1016, SP-KTR')+'" style="min-height:70px"></textarea><p class="row">'+btn('Sprawdź','xRCheck()','')+btn('Pomiń','xRNew();xPageRadio()')+'</p>'
+  :xRFeedback(it))+'</div>';
+ $('main').innerHTML=head+settings+body}
+function xRFeedback(it){var n=it.res.filter(function(x){return x.ok}).length,all=n===it.res.length;
+ return '<div class="note '+(all?'good':'')+'"><b>'+(all?'✓ Bezbłędnie!':n+'/'+it.res.length+' elementów')+'</b><br><small>Twoja odpowiedź: „'+esc(it.answer)+'”</small></div><div class="xels">'+it.res.map(function(x){return '<span class="xel '+(x.ok?'ok':'no')+'">'+(x.ok?'✓ ':'✗ ')+esc(x.l)+'</span>'}).join('')+'</div>'+
+ '<p><b>'+(it.kind==='course'?'Wzorcowa odpowiedź':'Wzorcowy readback')+':</b><br>'+esc(it.model)+' '+btn('🔊','speak(xR.cur.model,.9)')+'</p>'+(it.pl?'<p class="muted small">PL: '+esc(it.pl)+'</p>':'')+(it.hint?'<p class="muted small">💡 '+esc(it.hint)+'</p>':'')+(it.tips||[]).map(function(t){return '<p class="muted small">💡 '+esc(t)+'</p>'}).join('')+
+ '<p class="row">'+btn('Następna ▶','xRNew();xPageRadio();setTimeout(xRPlay,300)','')+btn('Jeszcze raz to samo','xRRetry()')+'</p>'}
+// ===== Timed exam simulation (5 parts, ICAO-style training format) =====
+var XINT=['Please introduce yourself. What is your name and where are you from?','Tell me about your aviation training. How long have you been flying?','Why did you decide to become a pilot?','What type of aircraft do you fly, and what do you like about it?','Describe a typical training flight from the beginning to the end.','What do you do to prepare for a flight?','Which part of your flight training was the most difficult, and why?','How do you practise your aviation English?','What would you like to do in aviation in five years?','Tell me about an interesting or unusual flight you have had.','What is the most important quality of a good pilot? Why?','How does the weather affect your flying? Give an example.'];
+var XSCEN=[
+ ['Po starcie czujesz zapach dymu w kabinie. Nadaj komunikat do Warsaw Tower i poproś o natychmiastowy powrót.','MAYDAY MAYDAY MAYDAY, Warsaw Tower, SP-KTR, Cessna 172, smoke in the cabin, request immediate return to land, 3 miles south of the field, altitude 1500 feet, 2 persons on board.'],
+ ['Silnik traci moc w przelocie na 3000 ft, 10 mil na północ od Radomia. Nadaj komunikat PAN PAN do Warsaw Information.','PAN PAN, PAN PAN, PAN PAN, Warsaw Information, SP-KTR, Cessna 152, partial loss of engine power, 10 miles north of Radom, altitude 3000 feet, request vectors to the nearest airfield, 1 person on board.'],
+ ['Pasażer skarży się na ból w klatce piersiowej. Poinformuj Krakow Tower, poproś o pierwszeństwo do lądowania i pomoc medyczną.','PAN PAN, PAN PAN, PAN PAN, Krakow Tower, SP-KTR, passenger with severe chest pain, request priority landing and medical assistance on arrival, 8 miles west, 2000 feet.'],
+ ['Podczas podejścia zderzyłeś się z ptakiem – szyba jest pęknięta, ale samolot leci normalnie. Poinformuj wieżę.','Gdansk Tower, SP-KTR, bird strike on final, windscreen cracked, aircraft controllable, request to continue approach and an inspection after landing.'],
+ ['Lampka podwozia nie świeci po wypuszczeniu. Zgłoś problem i poproś o niski przelot obok wieży, żeby sprawdzili podwozie.','Poznan Tower, SP-KTR, unsafe landing gear indication, request low pass for visual check of the landing gear.'],
+ ['Na trasie chmury gwałtownie się obniżają i nie możesz kontynuować VFR. Poinformuj Warsaw Information i poproś o lotnisko zapasowe.','Warsaw Information, SP-KTR, weather deteriorating, cloud base below 1000 feet, unable to continue VFR, request diversion to Lodz, position 15 miles east of Lodz, 1500 feet.'],
+ ['Nie masz pewności, gdzie jesteś (zgubiłeś orientację). Poproś Warsaw Information o pomoc w ustaleniu pozycji.','PAN PAN ×3, Warsaw Information, SP-KTR, Cessna 172, uncertain of position, last known position overhead Grojec 10 minutes ago, heading 180, altitude 2500 feet, request assistance.']];
+function xShuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function xPhotoQs(p){var q=p.questions;if(Array.isArray(q))return q;try{return JSON.parse(String(q).replace(/'/g,'"'))}catch(e){return ['What can you see in the picture?','What might happen next?']}}
+function xExamBuild(){var it=[],emerg=/Sytuacja niestandardowa|Osoby na pokładzie|Odejście|Prośba o powtórzenie/;
+ xShuf(XINT).slice(0,4).forEach(function(q){it.push({sec:1,kind:'speak',prompt:q,say:q,time:40})});
+ xShuf(RTF4.map(function(_,i){return i}).filter(function(i){return !emerg.test(RTF4[i].title)})).slice(0,6).forEach(function(i){var r=RTF4[i];it.push({sec:2,kind:'radio',ri:i,prompt:'Posłuchaj komunikatu i odpowiedz jak pilot.',say:r.en,time:25,keys:r.replyKeys.concat([r.call]),model:r.reply})});
+ var em=xShuf(RTF4.map(function(_,i){return i}).filter(function(i){return emerg.test(RTF4[i].title)}))[0];if(em!=null){var r=RTF4[em];it.push({sec:3,kind:'radio',ri:em,prompt:'Sytuacja nietypowa – posłuchaj i odpowiedz.',say:r.en,time:30,keys:r.replyKeys.concat([r.call]),model:r.reply})}
+ xShuf(XSCEN).slice(0,2).forEach(function(s){it.push({sec:3,kind:'scen',prompt:s[0],say:'',time:60,model:s[1]})});
+ var pi=Math.floor(Math.random()*DATA.photos.length),p=DATA.photos[pi];it.push({sec:4,kind:'photo',photo:pi,prompt:'Describe the picture in detail.',say:'Look at the picture and describe it in detail.',time:90,model:p.model});
+ xPhotoQs(p).slice(0,2).forEach(function(q){it.push({sec:4,kind:'photo',photo:pi,prompt:q,say:q,time:40})});
+ xShuf(SIMQUEST5).slice(0,2).forEach(function(q){it.push({sec:5,kind:'speak',prompt:q,say:q,time:90})});
+ return it}
+var XSEC=['','Rozmowa wstępna','Komunikacja radiowa','Sytuacje nietypowe','Opis zdjęcia','Dyskusja'];
+var xE=null;
+function xExamStop(){if(!xE)return;clearInterval(xE.timer);xE.timer=null;try{if(xE.mr&&xE.mr.state==='recording')xE.mr.stop()}catch(e){}try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}if(xE.audio){try{xE.audio.pause()}catch(e){}}
+ if(xE.stage!=='done'||page!=='exam'){if(xE.stream){xE.stream.getTracks().forEach(function(t){t.stop()})}xE.stream=null}if(page!=='exam'&&xE.stage==='run')xE=null}
+function xSay(text,cb){var done=false,fin=function(){if(done)return;done=true;cb&&cb()};if(!text||!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined'){fin();return}
+ try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text),v=currentVoice51();u.lang=(v&&v.lang)||'en-GB';if(v)u.voice=v;u.rate=.92;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin()}setTimeout(fin,Math.max(4000,text.length*110))}
+function xBeep(){try{var C=window.AudioContext||window.webkitAudioContext;var c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.25)}catch(e){}}
+function xPageExam(){if(xE&&xE.stage==='run')return xExamItem();if(xE&&xE.stage==='done')return xExamResults();
+ var canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder),last=(state.exams||[]).slice(-1)[0];
+ $('main').innerHTML='<div class="hero"><div class="eyebrow">SYMULACJA EGZAMINU</div><h2>Pełny test z zegarem</h2><p>Ok. 20 minut, 5 części. Format zbliżony do egzaminu ICAO z angielskiego lotniczego – to trening, nie oficjalny test.</p></div>'+
+ '<div class="panel"><ol><li><b>Rozmowa wstępna</b> – 4 pytania, po 40 s</li><li><b>Komunikacja radiowa</b> – 6 komunikatów, po 25 s na odpowiedź</li><li><b>Sytuacje nietypowe</b> – komunikat awaryjny i 2 scenariusze, po 60 s</li><li><b>Opis zdjęcia</b> – 90 s + 2 pytania</li><li><b>Dyskusja</b> – 2 pytania, po 90 s</li></ol>'+
+ '<div class="note">Zegar rusza po odczytaniu pytania. Odpowiadaj na głos, pełnymi zdaniami. Gdy czas minie, test sam przejdzie dalej. Możesz też wpisywać notatki.</div>'+
+ (canRec?'<p><label><input type="checkbox" id="xRecChk" checked> 🎙️ Nagrywaj moje odpowiedzi (do odsłuchania na końcu, zostają tylko na tym urządzeniu)</label></p>':'<p class="muted small">Nagrywanie niedostępne w tej przeglądarce – możesz wpisywać odpowiedzi.</p>')+
+ '<p>'+btn('Rozpocznij egzamin','xExamStart()','xbig')+'</p>'+(last?'<p class="muted small">Ostatnia symulacja: '+date(last.d)+' · radio '+(last.radio==null?'—':last.radio+'%')+' · szacowany poziom ~'+last.lvl+'</p>':'')+'</div>'}
+async function xExamStart(){var rec=$('xRecChk')&&$('xRecChk').checked;xE={stage:'run',items:xExamBuild(),i:0,left:0,timer:null,answers:{},recs:{},recOn:false,stream:null,t0:Date.now()};
+ if(rec){try{xE.stream=await navigator.mediaDevices.getUserMedia({audio:true});xE.recOn=true}catch(e){xE.recOn=false}}
+ window.scrollTo(0,0);xExamItem()}
+function xExamItem(){var it=xE.items[xE.i],tot=xE.items.length,p=it.photo!=null?DATA.photos[it.photo]:null,SR=!!xSR();
+ $('main').innerHTML='<div class="panel"><div class="row spread"><b>Część '+it.sec+'/5 · '+XSEC[it.sec]+'</b><span class="muted">'+(xE.i+1)+'/'+tot+'</span></div><div class="xprog" style="margin:8px 0 12px"><i style="width:'+Math.round(xE.i/tot*100)+'%"></i></div>'+
+ '<div class="xtimer" id="xTimer">'+fmtTime51(it.time)+'</div><div id="xState" class="muted" style="text-align:center;margin-bottom:10px">🔊 Słuchaj…</div>'+
+ (p?'<img class="photo" src="'+p.url+'" alt="'+esc(p.title)+'" style="margin-bottom:10px">':'')+
+ (it.kind==='radio'?'<p class="xprompt">'+esc(it.prompt)+'</p>':'<p class="xprompt">'+esc(it.prompt)+'</p>')+
+ '<p class="row">'+(it.say?btn('🔁 Powtórz '+(it.kind==='radio'?'komunikat':'pytanie'),'xExamReplay()'):'')+(it.kind==='radio'&&SR?'<button id="xMicBtn" class="xmic" style="width:56px;height:56px;font-size:24px;margin:0" onclick="xMic(\'xMicBtn\',\'xEAns\',null)">🎤</button><span id="xMicMsg" class="muted small"></span>':'')+'</p>'+
+ '<textarea id="xEAns" class="xans" placeholder="'+(it.kind==='radio'?'Twoja odpowiedź (powiedz'+(SR?' przez 🎤':'')+' lub wpisz)':'Notatki (opcjonalnie) – odpowiadaj na głos')+'">'+esc(xE.answers[xE.i]||'')+'</textarea>'+
+ '<p class="row spread">'+btn('Przerwij','xExamAbort()')+btn(xE.i+1<tot?'Dalej ▶':'Zakończ ▶','xExamNext()','')+'</p></div>';
+ xExamPrompt(false)}
+function xExamPrompt(replay){var it=xE.items[xE.i],idx=xE.i;if(!replay){clearInterval(xE.timer);xE.timer=null}var go=function(){if(!xE||xE.i!==idx||xE.stage!=='run')return;xExamClock()};
+ if(it.kind==='radio'&&RTF4[it.ri].audio){try{if(xE.audio)xE.audio.pause();var a=new Audio('data:audio/mpeg;base64,'+RTF4[it.ri].audio);xE.audio=a;var done=false,f=function(){if(!done){done=true;go()}};a.onended=f;a.onerror=function(){xSay(it.say,f)};a.play().catch(function(){xSay(it.say,f)});setTimeout(f,15000)}catch(e){xSay(it.say,go)}}
+ else xSay(it.say,go)}
+function xExamReplay(){xExamPrompt(true)}
+function xExamClock(){var it=xE.items[xE.i];if(xE.timer)return;xE.left=it.time;var st=$('xState');if(st)st.innerHTML=(xE.recOn&&it.kind!=='radio'?'<span class="xrecdot"></span>Nagrywanie – mów teraz':'Twoja kolej – odpowiadaj');
+ if(xE.recOn&&xE.stream&&it.kind!=='radio'){try{var mr=new MediaRecorder(xE.stream),ch=[],idx=xE.i;mr.ondataavailable=function(e){if(e.data&&e.data.size)ch.push(e.data)};mr.onstop=function(){if(xE&&ch.length)xE.recs[idx]=new Blob(ch,{type:mr.mimeType||'audio/webm'})};mr.start();xE.mr=mr}catch(e){}}
+ xE.timer=setInterval(function(){if(!xE)return;xE.left--;var t=$('xTimer');if(t){t.textContent=fmtTime51(Math.max(0,xE.left));t.classList.toggle('low',xE.left<=10)}if(xE.left<=0){xBeep();xExamNext()}},1000)}
+function xExamNext(){if(!xE||xE.stage!=='run')return;clearInterval(xE.timer);xE.timer=null;var a=$('xEAns');if(a)xE.answers[xE.i]=a.value;xMicStop();try{if(xE.mr&&xE.mr.state==='recording')xE.mr.stop()}catch(e){}xE.mr=null;try{speechSynthesis.cancel()}catch(e){}if(xE.audio)try{xE.audio.pause()}catch(e){}
+ xE.i++;if(xE.i>=xE.items.length){xE.stage='done';xE.min=Math.round((Date.now()-xE.t0)/60000);setTimeout(function(){if(xE&&xE.stream){xE.stream.getTracks().forEach(function(t){t.stop()});xE.stream=null}xExamResults()},400);return}window.scrollTo(0,0);xExamItem()}
+function xExamAbort(){if(!confirm('Przerwać symulację? Odpowiedzi nie zostaną zapisane.'))return;xE.stage='x';xExamStop();if(xE&&xE.stream){xE.stream.getTracks().forEach(function(t){t.stop()})}xE=null;xPageExam()}
+var XCRIT=[['pron','Wymowa'],['struct','Struktura (gramatyka)'],['vocab','Słownictwo'],['fluency','Płynność'],['compr','Rozumienie'],['interact','Interakcje']];
+function xExamRadio(){var got=0,all=0;xE.items.forEach(function(it,i){if(it.kind!=='radio')return;var r=radioKeys4(xE.answers[i]||'',it.keys);all+=r.length;got+=r.filter(function(x){return x[1]}).length;it.res=r});return all?Math.round(got/all*100):null}
+function xExamResults(){if(!xE)return xPageExam();var radio=xExamRadio(),sec=0,html='';
+ xE.items.forEach(function(it,i){if(it.sec!==sec){sec=it.sec;html+='<h3 style="margin-top:22px">'+it.sec+'. '+XSEC[it.sec]+'</h3>'}var rec=xE.recs[i],url=rec?URL.createObjectURL(rec):'';
+  html+='<div class="question"><label>'+esc(it.kind==='radio'?RTF4[it.ri].en:it.prompt)+'</label>'+(url?'<audio controls src="'+url+'" style="width:100%"></audio>':'')+(xE.answers[i]?'<p class="small">Twój tekst: „'+esc(xE.answers[i])+'”</p>':'')+
+  (it.res?'<div class="xels">'+it.res.map(function(x){return '<span class="xel '+(x[1]?'ok':'no')+'">'+(x[1]?'✓ ':'✗ ')+esc(x[0])+'</span>'}).join('')+'</div>':'')+(it.model?'<details><summary>Przykładowa odpowiedź</summary><p>'+esc(it.model)+'</p></details>':'')+'</div>'});
+ $('main').innerHTML='<div class="hero"><div class="eyebrow">WYNIKI SYMULACJI</div><h2>Egzamin zakończony ✈️</h2><p>Czas: ok. '+(xE.min||1)+' min · Komunikacja radiowa (automatycznie): <b>'+(radio==null?'—':radio+'%')+'</b></p></div>'+
+ '<div class="panel"><h2>Twoja samoocena (skala ICAO 1–6)</h2><p class="muted">Odsłuchaj nagrania i oceń się szczerze. Poziom ICAO to <b>najniższa</b> z sześciu ocen – cel to 5 w każdej.</p><div class="xcrit">'+XCRIT.map(function(c){return '<span>'+c[1]+'</span><select id="xc_'+c[0]+'">'+[1,2,3,4,5,6].map(function(n){return '<option '+(n===4?'selected':'')+'>'+n+'</option>'}).join('')+'</select>'}).join('')+'</div>'+
+ '<p class="row">'+btn('💾 Zapisz wynik','xExamSave('+(radio==null?'null':radio)+')','')+btn('📋 Kopiuj do oceny przez AI','xExamCopy()')+btn('Nowa symulacja','xE=null;xPageExam()')+'</p><div id="xExamMsg"></div></div>'+
+ '<div class="panel"><h2>Twoje odpowiedzi</h2>'+html+'</div>'}
+function xExamSave(radio){if(!xE||xE.saved)return;var self={},lvl=6;XCRIT.forEach(function(c){var v=+$('xc_'+c[0]).value;self[c[0]]=v;if(v<lvl)lvl=v});state.exams.push({t:Date.now(),d:xISO(),radio:radio,self:self,lvl:lvl});xE.saved=true;markAct('e');save();$('xExamMsg').innerHTML='<div class="note good">✓ Zapisano. Szacowany poziom: ~'+lvl+'. Historia jest w zakładce Postępy.</div>'}
+function xExamCopy(){var t='Oceń moją ćwiczeniową symulację egzaminu ICAO (angielski lotniczy). Popraw błędy gramatyczne i słownikowe, oceń adekwatność odpowiedzi i zaproponuj lepsze sformułowania. Nie oceniaj wymowy z tekstu.\n\n';
+ xE.items.forEach(function(it,i){t+='['+XSEC[it.sec]+'] '+(it.kind==='radio'?RTF4[it.ri].en:it.prompt)+'\nMoja odpowiedź: '+(xE.answers[i]||'(odpowiedź ustna – brak tekstu)')+'\n\n'});copyText(t)}
+// ===== start on the Today screen =====
+try{xSrsSync()}catch(e){}
+page='today';render();

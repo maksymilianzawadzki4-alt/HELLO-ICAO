@@ -1,8 +1,11 @@
-// ICAO Flight Academy — service worker (offline support)
-const CACHE = 'icao-academy-v5.2-1';
+// ICAO Flight Academy — service worker (offline app + offline ATC audio)
+const CACHE = 'icao-academy-v5.3-1';
+const AUDIO = 'icao-audio-v1';
 const SHELL = [
   './',
   './index.html',
+  './extras.css',
+  './extras.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -19,16 +22,45 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
+
+// Serve a cached audio file, honouring Range requests (needed for seeking in <audio>).
+async function audioFromCache(req) {
+  const cache = await caches.open(AUDIO);
+  const hit = await cache.match(req.url, { ignoreSearch: true });
+  if (!hit) return null;
+  const range = req.headers.get('range');
+  const type = hit.headers.get('content-type') || 'audio/mpeg';
+  if (!range) return hit;
+  const blob = await hit.blob();
+  const m = /bytes=(\d*)-(\d*)/.exec(range);
+  const size = blob.size;
+  let start = m && m[1] ? parseInt(m[1], 10) : 0;
+  let end = m && m[2] ? parseInt(m[2], 10) : size - 1;
+  if (m && !m[1] && m[2]) { start = Math.max(0, size - parseInt(m[2], 10)); end = size - 1; }
+  end = Math.min(end, size - 1);
+  if (start >= size || start > end) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  }
+  return new Response(blob.slice(start, end + 1, type), {
+    status: 206,
+    headers: { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' }
+  });
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Only handle the app's own files; external audio/datasets go straight to the network.
+
+  // Downloaded ATC recordings (Wikimedia) – play from the offline cache when available.
+  if (url.hostname === 'upload.wikimedia.org') {
+    e.respondWith(audioFromCache(req).then(r => r || fetch(req)).catch(() => fetch(req)));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   // Page: network first (so updates arrive), cached copy when offline.
@@ -45,11 +77,11 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Static files: cache first.
+  // App files: stale-while-revalidate, so fixes arrive on the next start.
   e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-      return res;
+    caches.open(CACHE).then(c => c.match(req).then(hit => {
+      const net = fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
+      return hit || net;
     }))
   );
 });
