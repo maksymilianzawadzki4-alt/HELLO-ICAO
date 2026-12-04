@@ -4,7 +4,7 @@ nav button .nb{display:inline-block;background:#e2513b;color:#fff;border-radius:
 nav button.more{display:none}
 nav button::before{content:none!important;display:none!important}
 @media(max-width:850px){
- nav{grid-template-columns:repeat(5,1fr)!important}
+ nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
  nav button:not(.mob){display:none!important}
  nav button.more{display:flex!important}
  nav button .ni{margin:0;font-size:20px;line-height:1.1}

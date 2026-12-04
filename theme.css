@@ -155,3 +155,27 @@ html[data-theme] #update-bar{background:var(--green);color:#04130C}
  html[data-theme] .tabs button.active{background:var(--amber);color:var(--amber-ink);box-shadow:none}
  html[data-theme] .xtimer{font-size:52px}
 }
+/* ===== Cockpit simulator ===== */
+.xscene{display:block;width:100%;height:auto;border-radius:12px;background:#0B1420}
+.xscenebox{margin:0 -4px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--edge),0 10px 30px rgba(0,0,0,.25)}
+.xsit{font-size:16px;line-height:1.5;margin:14px 0 10px}
+.xatcrow{margin:10px 0}
+.xatcrow .xatc{margin:4px 0 8px}
+.xsaybox{border:2px solid var(--amber);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--panel2)}
+.xsay{font-family:var(--f-num);font-size:17px;line-height:1.6;margin:4px 0 10px;color:var(--ink)}
+.xsay .w{border-radius:4px;padding:0 2px}
+.xsay .w.ok{color:var(--green)}
+.xsay .w.pt{color:var(--amber);text-decoration:underline dotted}
+.xsay .w.no{color:var(--red);text-decoration:line-through;text-decoration-thickness:1px}
+.xsimcard,.xsimpromo{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:16px;align-items:center}
+.xsimthumb .xscene{border-radius:10px}
+.xsimtx h3{margin:0 0 4px}
+.xsimtx p{margin:0 0 10px}
+.xsimpromo{margin-top:15px}
+@media (max-width:640px){
+ .xsimcard{grid-template-columns:1fr}
+ .xsimpromo{grid-template-columns:minmax(0,120px) minmax(0,1fr);gap:12px}
+ .xsay{font-size:16px}
+ nav button{font-size:10.5px!important;letter-spacing:-.01em}
+}
+@media (min-width:900px){.xsim{max-width:760px}.xscenebox{max-width:640px;margin:0 auto}}

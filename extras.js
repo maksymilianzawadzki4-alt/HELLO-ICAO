@@ -23,7 +23,7 @@ if(window.matchMedia){try{matchMedia('(prefers-color-scheme: dark)').addEventLis
 xApplyTheme();
 
 // ---------- navigation ----------
-var XPAGES=[['today','Dziś','🏠',1],['lesson','Lekcje','📘',1],['srs','Powtórki','🔁',1],['radio','Readback','🎧',1],['tests','Testy','📝',0],['exam','Egzamin','⏱️',0],['vocab','Słownictwo','🔤',0],['grammar','Gramatyka','✍️',0],['calendar','Kalendarz','📅',0],['progress','Postępy','📊',0],['settings','Ustawienia','⚙️',0]];
+var XPAGES=[['today','Dziś','🏠',1],['lesson','Lekcje','📘',1],['srs','Powtórki','🔁',1],['sim','Symulator','🛩️',1],['radio','Readback','🎧',1],['tests','Testy','📝',0],['exam','Egzamin','⏱️',0],['vocab','Słownictwo','🔤',0],['grammar','Gramatyka','✍️',0],['calendar','Kalendarz','📅',0],['progress','Postępy','📊',0],['settings','Ustawienia','⚙️',0]];
 function xNav(){var due=0;try{due=xSrsCounts().total}catch(e){}
  var inMore=XPAGES.some(function(p){return p[0]===page&&!p[3]});
  $('nav').innerHTML=XPAGES.map(function(p){return '<button class="'+(page===p[0]?'active ':'')+(p[3]?'mob':'')+'" onclick="navigate(\''+p[0]+'\')"><span class="ni">'+p[2]+'</span><span>'+p[1]+'</span>'+(p[0]==='srs'&&due?'<span class="nb">'+due+'</span>':'')+'</button>'}).join('')+
@@ -40,6 +40,7 @@ renderMain=function(){xSheetClose();if(page!=='exam')xExamStop();if(page!=='radi
  if(page==='today')return xPageToday();
  if(page==='srs')return xPageSrs();
  if(page==='radio')return xPageRadio();
+ if(page==='sim')return xPageSim();
  if(page==='exam')return xPageExam();
  if(page==='settings')return xPageSettings();
  xRenderMain0()};
@@ -64,6 +65,7 @@ function xPageToday(){var td=xTD(),iso=xISO(),li=xTodayLesson(),les=DATA.lessons
   '<div class="xtask '+(t3?'ok':'')+'"><div class="ck">'+(t3?'✓':'')+'</div><div class="tx"><b>Readbacki ATC</b><small>'+Math.min(rbToday,5)+'/5 dzisiaj'+(rbToday>5?' (+'+(rbToday-5)+' ekstra)':'')+'</small></div>'+btn(t3?'Więcej':'Start',"navigate('radio')",t3?'secondary':'')+'</div>'+
   '<p style="margin:14px 0 0">'+btn(doneN===3?'Plan wykonany – zrób symulację egzaminu':'Zaczynam',next,'xbig')+'</p>'+
   (behind?'<div class="note">Masz '+behind+' '+xPl(behind,'zaległą lekcję','zaległe lekcje','zaległych lekcji')+'. '+btn('Nadrabiam','choose('+firstBehind+')')+'</div>':'')+'</div>'+
+  '<div class="panel xsimpromo"><div class="xsimthumb">'+xScene({k:'final',papi:'wwrr',i:{ias:70,alt:1100,hdg:250,com:'118.100',stby:'121.805'}})+'</div><div class="xsimtx"><h3>Symulator kokpitu</h3><p class="muted">Zobacz sytuację z kabiny, posłuchaj kontrolera i powiedz właściwy komunikat.</p>'+btn('Leć',"navigate('sim')",'')+'</div></div>'+
   '<div class="xstats"><div class="stat"><strong>'+completed()+'/100</strong>ukończone dni</div><div class="stat"><strong>'+masteredN+'/'+ALL5.length+'</strong>opanowane słowa</div><div class="stat"><strong>'+(rbAcc===null?'—':rbAcc+'%')+'</strong>trafne readbacki</div><div class="stat"><strong>'+best+'</strong>najdłuższa seria</div></div>'+
   '<div class="panel" style="margin-top:15px"><h3>Ostatnie 7 dni</h3><div class="xmini">'+xWeekBars()+'</div></div>'}
 function xRouteSVG(li){var W=340,H=104,P=function(t){return [14+t*312,80-46*t-16*Math.sin(Math.PI*t)]},pts=function(a,b){var o=[];for(var i=0;i<=40;i++){var t=a+(b-a)*i/40,p=P(t);o.push(p[0].toFixed(1)+','+p[1].toFixed(1))}return o.join(' ')};
@@ -353,6 +355,128 @@ function xExamResults(){if(!xE)return xPageExam();var radio=xExamRadio(),sec=0,h
 function xExamSave(radio){if(!xE||xE.saved)return;var self={},lvl=6;XCRIT.forEach(function(c){var v=+$('xc_'+c[0]).value;self[c[0]]=v;if(v<lvl)lvl=v});state.exams.push({t:Date.now(),d:xISO(),radio:radio,self:self,lvl:lvl});xE.saved=true;markAct('e');save();$('xExamMsg').innerHTML='<div class="note good">✓ Zapisano. Szacowany poziom: ~'+lvl+'. Historia jest w zakładce Postępy.</div>'}
 function xExamCopy(){var t='Oceń moją ćwiczeniową symulację egzaminu ICAO (angielski lotniczy). Popraw błędy gramatyczne i słownikowe, oceń adekwatność odpowiedzi i zaproponuj lepsze sformułowania. Nie oceniaj wymowy z tekstu.\n\n';
  xE.items.forEach(function(it,i){t+='['+XSEC[it.sec]+'] '+(it.kind==='radio'?RTF4[it.ri].en:it.prompt)+'\nMoja odpowiedź: '+(xE.answers[i]||'(odpowiedź ustna – brak tekstu)')+'\n\n'});copyText(t)}
+// ===== Cockpit scene renderer (SVG, offline): view through the windscreen + instrument panel =====
+function xScene(sc){var k=sc.k,W=360,H=232,HZ=k==='climb'?118:k==='final'?72:k==='lineup'||k==='taxi'||k==='apron'||k==='vacate'?78:88,o=[];
+ o.push('<svg class="xscene" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(sc.alt||'Widok z kabiny')+'"><defs>'+
+  '<linearGradient id="xsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D7CC9"/><stop offset="1" stop-color="#A9CFF0"/></linearGradient>'+
+  '<linearGradient id="xgnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C9A5C"/><stop offset="1" stop-color="#4F6B3A"/></linearGradient>'+
+  '<radialGradient id="xsmoke" cx=".5" cy=".55" r=".7"><stop offset="0" stop-color="#9AA0A6" stop-opacity=".85"/><stop offset="1" stop-color="#5E6369" stop-opacity=".55"/></radialGradient>'+
+  '<clipPath id="xwin"><path d="M14 8 Q180 -6 346 8 L352 150 L8 150 Z"/></clipPath></defs>');
+ o.push('<rect width="'+W+'" height="'+H+'" fill="#0B1420"/>');
+ o.push('<g clip-path="url(#xwin)">');
+ var tilt=k==='climb'?-5:k==='downwind'?-3:0;
+ o.push('<g transform="rotate('+tilt+' 180 '+HZ+')">');
+ o.push('<rect x="-60" y="-60" width="480" height="'+(HZ+60)+'" fill="url(#xsky)"/>');
+ o.push('<rect x="-60" y="'+HZ+'" width="480" height="'+(300-HZ)+'" fill="url(#xgnd)"/>');
+ // clouds
+ [[60,28,1],[250,40,.8],[320,20,.6]].forEach(function(c){o.push('<g fill="#fff" fill-opacity=".85"><ellipse cx="'+c[0]+'" cy="'+c[1]+'" rx="'+26*c[2]+'" ry="'+7*c[2]+'"/><ellipse cx="'+(c[0]+12*c[2])+'" cy="'+(c[1]-5*c[2])+'" rx="'+14*c[2]+'" ry="'+7*c[2]+'"/></g>')});
+ if(k==='cruise'||k==='climb'||k==='downwind'||k==='smoke'||k==='traffic'){ // patchwork fields + town
+  var f=['#8BA765','#6F8F4E','#A3B26F','#5E7F45','#97A86A'];for(var i=0;i<10;i++){var x=-40+i*46,y=HZ+4+(i%3)*9;o.push('<path d="M'+x+' '+y+' l40 0 l'+(8+i%4*3)+' 14 l-46 0 z" fill="'+f[i%5]+'" opacity=".8"/>')}
+  o.push('<g fill="#C9CDD2" opacity=".7">'+[0,1,2,3,4].map(function(i){return '<rect x="'+(250+i*7)+'" y="'+(HZ+6-i%2*2)+'" width="5" height="'+(4+i%3)+'"/>'}).join('')+'</g>');
+  o.push('<path d="M-60 '+(HZ+30)+' C 80 '+(HZ+18)+' 200 '+(HZ+50)+' 420 '+(HZ+26)+'" stroke="#6E8FB6" stroke-width="3" fill="none" opacity=".7"/>')}
+ if(k==='downwind'){o.push('<g transform="translate(40 '+(HZ+22)+') rotate(-4)"><rect width="120" height="9" fill="#5B6068"/><line x1="6" y1="4.5" x2="114" y2="4.5" stroke="#fff" stroke-width=".8" stroke-dasharray="5 4"/></g>')}
+ if(k==='apron'){o.push('<rect x="-60" y="'+HZ+'" width="480" height="200" fill="#6B727C"/><path d="M20 '+(HZ)+' v-36 q55 -26 110 0 v36 z" fill="#B8C0C8"/><rect x="45" y="'+(HZ-26)+'" width="60" height="26" fill="#4C5560"/><path d="M200 '+(HZ+8)+' l40 -2 l10 -6 l4 0 l-3 8 l25 0 l3 -4 l3 0 l-1 6 l-10 3 l-60 1 z" fill="#F2F4F7"/><g stroke="#E8C547" stroke-width="2" fill="none"><path d="M180 232 C 180 160 230 120 330 '+(HZ+6)+'"/></g>')}
+ if(k==='taxi'||k==='vacate'){o.push('<path d="M130 '+HZ+' L230 '+HZ+' L360 232 L0 232 Z" fill="#5E646D"/>');
+  if(k==='taxi'){o.push('<line x1="180" y1="'+HZ+'" x2="180" y2="232" stroke="#E8C547" stroke-width="3"/>');
+   var hy=HZ+44;o.push('<g stroke="#E8C547" stroke-width="2.4"><line x1="70" y1="'+hy+'" x2="290" y2="'+hy+'"/><line x1="66" y1="'+(hy+7)+'" x2="294" y2="'+(hy+7)+'"/><line x1="62" y1="'+(hy+15)+'" x2="298" y2="'+(hy+15)+'" stroke-dasharray="10 7"/><line x1="58" y1="'+(hy+23)+'" x2="302" y2="'+(hy+23)+'" stroke-dasharray="10 7"/></g>');
+   o.push('<path d="M-60 '+(HZ-2)+' L420 '+(HZ-6)+' L420 '+(HZ+6)+' L-60 '+(HZ+8)+' Z" fill="#4D525A"/>');
+   o.push('<g transform="translate(40 '+(HZ+14)+')"><rect x="0" y="0" width="34" height="18" fill="#C8102E"/><text x="17" y="13.5" text-anchor="middle" fill="#fff" font-family="Barlow Semi Condensed,Barlow,sans-serif" font-weight="700" font-size="13">'+esc(sc.rwy||'25')+'</text><rect x="34" y="0" width="28" height="18" fill="#111"/><rect x="36" y="2" width="24" height="14" fill="none" stroke="#E8C547" stroke-width="1"/><text x="48" y="13.5" text-anchor="middle" fill="#E8C547" font-family="Barlow Semi Condensed,Barlow,sans-serif" font-weight="700" font-size="12">'+esc(sc.hp||'A1')+'</text><line x1="10" y1="18" x2="10" y2="26" stroke="#888" stroke-width="2"/><line x1="52" y1="18" x2="52" y2="26" stroke="#888" stroke-width="2"/></g>')}
+  else{o.push('<path d="M-60 '+(HZ+2)+' L420 '+(HZ-12)+' L420 '+(HZ+22)+' L-60 '+(HZ+50)+' Z" fill="#4D525A"/><line x1="-60" y1="'+(HZ+26)+'" x2="420" y2="'+(HZ+5)+'" stroke="#fff" stroke-width="1.5" stroke-dasharray="12 9"/><path d="M180 232 C 185 170 230 130 300 '+(HZ+14)+'" stroke="#E8C547" stroke-width="3" fill="none"/><g transform="translate(250 '+(HZ+30)+')"><rect width="20" height="15" fill="#111"/><rect x="2" y="2" width="16" height="11" fill="none" stroke="#E8C547"/><text x="10" y="12" text-anchor="middle" fill="#E8C547" font-family="Barlow Semi Condensed,Barlow,sans-serif" font-weight="700" font-size="11">'+esc(sc.twy||'C')+'</text></g>')}}
+ if(k==='lineup'||k==='final'){var top=k==='final'?[171,189]:[150,210],bot=k==='final'?[128,232]:[-40,400],by=k==='final'?HZ+62:232;
+  o.push('<path d="M'+top[0]+' '+HZ+' L'+top[1]+' '+HZ+' L'+bot[1]+' '+by+' L'+bot[0]+' '+by+' Z" fill="#4A4F57"/>');
+  o.push('<path d="M'+top[0]+' '+HZ+' L'+bot[0]+' '+by+' M'+top[1]+' '+HZ+' L'+bot[1]+' '+by+'" stroke="#fff" stroke-width="'+(k==='final'?1:2)+'"/>');
+  for(var d=0;d<8;d++){var t1=d/8,t2=(d+.45)/8,y1=HZ+(by-HZ)*t1*t1,y2=HZ+(by-HZ)*t2*t2;o.push('<line x1="180" y1="'+y1.toFixed(1)+'" x2="180" y2="'+y2.toFixed(1)+'" stroke="#fff" stroke-width="'+(k==='final'?.8:1+3*t2)+'"/>')}
+  if(k==='final'){for(var q=0;q<6;q++)o.push('<rect x="'+(134+q*7+(q>2?50:0))+'" y="'+(HZ+54)+'" width="4" height="6" fill="#fff"/>');o.push('<text x="0" y="0" text-anchor="middle" fill="#fff" font-family="Barlow Semi Condensed,Barlow,sans-serif" font-weight="700" font-size="18" transform="translate(180 '+(HZ+52)+') scale(1 .5)">'+esc(sc.rwy||'25')+'</text>')}
+  if(k==='lineup')o.push('<text x="0" y="0" text-anchor="middle" fill="#fff" font-family="Barlow Semi Condensed,Barlow,sans-serif" font-weight="700" font-size="44" transform="translate(180 128) scale(1.15 .42)">'+esc(sc.rwy||'25')+'</text>');
+  if(k==='final'){var p=sc.papi||'wwrr';o.push('<rect x="96" y="'+(HZ+50)+'" width="30" height="8" rx="2" fill="#20252C"/>');for(var j=0;j<4;j++)o.push('<circle cx="'+(100+j*7.3)+'" cy="'+(HZ+54)+'" r="2.8" fill="'+(p[j]==='w'?'#FFFFFF':'#FF3B30')+'"/>')}}
+ if(k==='traffic'||sc.traffic)o.push('<g transform="translate(292 '+(HZ-28)+') scale(.9)" fill="#2A2F36"><path d="M0 0 l26 -1 l6 -4 l3 0 l-2 5 l16 0 l2 -3 l2 0 l-1 4 l-6 2 l-40 1 z"/></g>');
+ if(k==='climb')o.push('<g fill="#fff" opacity=".9"><ellipse cx="200" cy="60" rx="40" ry="9"/></g>');
+ o.push('</g>');
+ if(k==='smoke')o.push('<rect x="0" y="0" width="360" height="160" fill="url(#xsmoke)"><animate attributeName="opacity" values=".85;1;.85" dur="4s" repeatCount="indefinite"/></rect>');
+ o.push('</g>');
+ // windscreen frame: top bar, pillars, centre post
+ o.push('<path d="M0 0 H360 V160 H0 Z M14 8 Q180 -6 346 8 L352 150 L8 150 Z" fill="#0E1621" fill-rule="evenodd"/><rect x="177" y="4" width="6" height="148" rx="2" fill="#141E2B"/>');
+ // glareshield & panel
+ o.push('<path d="M0 146 Q180 132 360 146 V232 H0 Z" fill="#1A222D"/><path d="M0 146 Q180 132 360 146" stroke="#2A3646" stroke-width="2" fill="none"/>');
+ var i=sc.i||{};var pitch=k==='climb'?6:k==='final'?-3:0;
+ // PFD
+ o.push('<g transform="translate(16 156)"><rect width="150" height="68" rx="5" fill="#05090F" stroke="#2A3646"/><clipPath id="xpfd"><rect x="38" y="6" width="74" height="56" rx="3"/></clipPath><g clip-path="url(#xpfd)"><g transform="rotate('+tilt+' 75 34)"><rect x="0" y="-40" width="150" height="'+(74+pitch*2)+'" fill="#2F6DB5"/><rect x="0" y="'+(34+pitch*2)+'" width="150" height="80" fill="#7A5A33"/><line x1="0" y1="'+(34+pitch*2)+'" x2="150" y2="'+(34+pitch*2)+'" stroke="#fff" stroke-width="1"/></g></g>'+
+  '<path d="M55 34 h12 v4 M95 34 h-12 v4" stroke="#F5B544" stroke-width="2.4" fill="none"/><rect x="73.5" y="32.5" width="3" height="3" fill="#F5B544"/>'+
+  '<rect x="4" y="22" width="30" height="18" fill="#0B1420" stroke="#3B4B60"/><text x="19" y="35" text-anchor="middle" fill="#E6EEF8" font-family="B612 Mono,monospace" font-size="10">'+(i.ias==null?0:i.ias)+'</text><text x="19" y="17" text-anchor="middle" fill="#8FA3BD" font-family="B612 Mono,monospace" font-size="6">KT</text>'+
+  '<rect x="116" y="22" width="30" height="18" fill="#0B1420" stroke="#3B4B60"/><text x="131" y="35" text-anchor="middle" fill="#E6EEF8" font-family="B612 Mono,monospace" font-size="9">'+(i.alt==null?800:i.alt)+'</text><text x="131" y="17" text-anchor="middle" fill="#8FA3BD" font-family="B612 Mono,monospace" font-size="6">FT</text>'+
+  '<text x="75" y="66" text-anchor="middle" fill="#5EF0A8" font-family="B612 Mono,monospace" font-size="7">HDG '+String(i.hdg==null?250:i.hdg).padStart(3,'0')+'</text></g>');
+ // radio stack
+ o.push('<g transform="translate(176 156)"><rect width="168" height="68" rx="5" fill="#05090F" stroke="#2A3646"/>'+
+  '<text x="8" y="16" fill="#8FA3BD" font-family="B612 Mono,monospace" font-size="7">COM1</text><text x="8" y="31" fill="#5EF0A8" font-family="B612 Mono,monospace" font-size="13">'+esc(i.com||'121.805')+'</text><text x="96" y="31" fill="#4E8A6B" font-family="B612 Mono,monospace" font-size="10">'+esc(i.stby||'118.100')+'</text><text x="84" y="31" fill="#8FA3BD" font-family="B612 Mono,monospace" font-size="9">⇄</text>'+
+  '<line x1="8" y1="40" x2="160" y2="40" stroke="#1C2A3A"/><text x="8" y="56" fill="#8FA3BD" font-family="B612 Mono,monospace" font-size="7">XPDR</text><text x="36" y="57" fill="'+(i.xpdr==='7700'?'#FF6B5E':'#F5B544')+'" font-family="B612 Mono,monospace" font-size="12">'+esc(i.xpdr||'7000')+'</text><text x="96" y="57" fill="#8FA3BD" font-family="B612 Mono,monospace" font-size="8">'+(i.alt>0&&k!=='apron'&&k!=='taxi'&&k!=='lineup'&&k!=='vacate'?'ALT':'GND')+'</text></g>');
+ o.push('</svg>');return o.join('')}
+// ===== Cockpit simulator: see the situation, hear ATC, say the right phrase, get word-by-word feedback =====
+var XSIM=[
+ {id:'circuit',title:'Lot po kręgu',sub:'Kraków · Cessna 172 SP-KTR · pas 25',steps:[
+  {sc:{k:'apron',i:{ias:0,alt:790,hdg:160,com:'121.805',stby:'118.100'}},sit:'Stoisz na płycie postojowej, silnik pracuje, masz informację ATIS Alfa. Nawiąż łączność z Krakow Ground i poproś o kołowanie do lotów po kręgu.',say:'Krakow Ground, SP-KTR, Cessna 172, at the apron, information Alfa, request taxi for circuits.'},
+  {sc:{k:'apron',i:{ias:0,alt:790,hdg:160,com:'121.805',stby:'118.100'}},atc:'SP-KTR, taxi to holding point Alfa 1, runway 25, via Bravo, QNH 1016.',sit:'Ground podał instrukcję kołowania. Powtórz ją (readback) – droga, miejsce oczekiwania, pas i QNH.',say:'Taxi to holding point Alfa 1, runway 25, via Bravo, QNH 1016, SP-KTR.'},
+  {sc:{k:'taxi',rwy:'25',hp:'A1',i:{ias:0,alt:790,hdg:250,com:'118.100',stby:'121.805'}},sit:'Zatrzymałeś się przed miejscem oczekiwania A1, próba silnika wykonana. Przełącz się na wieżę i zgłoś gotowość do startu.',say:'Krakow Tower, SP-KTR, holding point Alfa 1, ready for departure.'},
+  {sc:{k:'taxi',rwy:'25',hp:'A1',i:{ias:0,alt:790,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, runway 25, line up and wait.',sit:'Wieża każe zająć pas i czekać. Potwierdź.',say:'Runway 25, line up and wait, SP-KTR.'},
+  {sc:{k:'lineup',rwy:'25',i:{ias:0,alt:790,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, runway 25, cleared for take-off, wind 240 degrees 8 knots.',sit:'Stoisz na osi pasa 25. Dostajesz zgodę na start. Wiatru nie musisz powtarzać.',say:'Runway 25, cleared for take-off, SP-KTR.'},
+  {sc:{k:'climb',i:{ias:75,alt:1200,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, report downwind.',sit:'Po starcie wznosisz się do wysokości kręgu. Wieża prosi o meldunek z pozycji z wiatrem.',say:'Wilco, SP-KTR.'},
+  {sc:{k:'downwind',i:{ias:95,alt:1500,hdg:70,com:'118.100',stby:'121.805'}},sit:'Jesteś na pozycji z wiatrem (downwind) na 1500 ft. Zamelduj się i poproś o lądowanie z dotknięciem (touch and go).',say:'SP-KTR, downwind runway 25, request touch and go.'},
+  {sc:{k:'downwind',traffic:1,i:{ias:95,alt:1500,hdg:70,com:'118.100',stby:'121.805'}},atc:'SP-KTR, number 2, follow the Cessna on base.',sit:'Jesteś drugi w kolejce. Widzisz Cessnę po prawej stronie. Potwierdź i zgłoś, że masz ją w zasięgu wzroku.',say:'Number 2, traffic in sight, SP-KTR.'},
+  {sc:{k:'final',papi:'wwrr',i:{ias:70,alt:1100,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, runway 25, cleared touch and go, wind 240 degrees 7 knots.',sit:'Jesteś na prostej. PAPI: dwie białe, dwie czerwone – idealna ścieżka. Dostajesz zgodę na touch and go.',say:'Runway 25, cleared touch and go, SP-KTR.'},
+  {sc:{k:'final',traffic:1,papi:'wwwr',i:{ias:70,alt:600,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, go around, aircraft on the runway.',sit:'Na pasie stoi samolot! Kontroler każe odejść na drugi krąg. Potwierdź krótko i od razu.',say:'Going around, SP-KTR.'},
+  {sc:{k:'final',papi:'wwrr',i:{ias:68,alt:900,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, runway 25, cleared to land, wind 240 degrees 6 knots.',sit:'Drugie podejście. Tym razem zgoda na lądowanie z pełnym zatrzymaniem.',say:'Runway 25, cleared to land, SP-KTR.'},
+  {sc:{k:'vacate',twy:'C',i:{ias:15,alt:790,hdg:250,com:'118.100',stby:'121.805'}},atc:'SP-KTR, vacate via Charlie, contact Ground 121.805.',sit:'Wylądowałeś. Zjedź z pasa drogą Charlie i przejdź na częstotliwość Ground.',say:'Vacate via Charlie, Ground 121.805, SP-KTR.'},
+  {sc:{k:'vacate',twy:'C',i:{ias:8,alt:790,hdg:340,com:'121.805',stby:'118.100'}},sit:'Jesteś poza pasem na drodze Charlie. Zgłoś się do Ground i poproś o kołowanie na płytę.',say:'Krakow Ground, SP-KTR, runway vacated, request taxi to the apron.'}]},
+ {id:'departure',title:'Wylot na trasę',sub:'Poznań → Łódź · VFR · pas 28',steps:[
+  {sc:{k:'apron',i:{ias:0,alt:310,hdg:100,com:'121.705',stby:'118.425'}},sit:'Płyta w Poznaniu, ATIS Bravo. Lecisz VFR do Łodzi. Poproś Ground o kołowanie.',say:'Poznan Ground, SP-KTR, Cessna 172, at the apron, VFR flight to Lodz, information Bravo, request taxi.'},
+  {sc:{k:'apron',i:{ias:0,alt:310,hdg:100,com:'121.705',stby:'118.425'}},atc:'SP-KTR, taxi to holding point Delta, runway 28, QNH 1012.',sit:'Powtórz instrukcję kołowania.',say:'Taxi to holding point Delta, runway 28, QNH 1012, SP-KTR.'},
+  {sc:{k:'lineup',rwy:'28',i:{ias:0,alt:310,hdg:280,com:'118.425',stby:'121.705'}},atc:'SP-KTR, runway 28, cleared for take-off, wind 270 degrees 10 knots.',sit:'Jesteś na pasie 28. Potwierdź zgodę na start.',say:'Runway 28, cleared for take-off, SP-KTR.'},
+  {sc:{k:'climb',i:{ias:78,alt:1500,hdg:110,com:'118.425',stby:'128.880'}},atc:'SP-KTR, contact Poznan Approach 128.880.',sit:'Po starcie wieża przekazuje cię do Approach. Powtórz częstotliwość.',say:'Poznan Approach 128.880, SP-KTR.'},
+  {sc:{k:'climb',i:{ias:80,alt:1800,hdg:110,com:'128.880',stby:'118.425'}},sit:'Przełączyłeś radio. Nawiąż łączność z Approach: kim jesteś, wysokość, cel lotu.',say:'Poznan Approach, SP-KTR, Cessna 172, passing 1800 feet, climbing to 3500 feet, VFR to Lodz.'},
+  {sc:{k:'climb',i:{ias:80,alt:2100,hdg:110,com:'128.880',stby:'118.425'}},atc:'SP-KTR, identified, squawk 4621, climb to altitude 3500 feet, QNH 1012.',sit:'Approach cię zidentyfikował. Powtórz kod transpondera, wysokość i QNH.',say:'Squawk 4621, climb to altitude 3500 feet, QNH 1012, SP-KTR.'},
+  {sc:{k:'traffic',i:{ias:105,alt:3500,hdg:110,com:'128.880',stby:'118.425',xpdr:'4621'}},atc:'SP-KTR, traffic 2 o\'clock, 5 miles, opposite direction, 500 feet below.',sit:'Lecisz na 3500 ft. Kontroler podaje ruch. Rozglądasz się – jeszcze go nie widzisz.',say:'Looking out, SP-KTR.'},
+  {sc:{k:'cruise',i:{ias:105,alt:3500,hdg:110,com:'128.880',stby:'119.450',xpdr:'4621'}},atc:'SP-KTR, leaving my area, contact Warsaw Information 119.450.',sit:'Opuszczasz strefę Approach. Powtórz nową częstotliwość.',say:'Warsaw Information 119.450, SP-KTR.'}]},
+ {id:'smoke',title:'Awaria: dym w kabinie',sub:'MAYDAY · Kraków · 2500 ft',steps:[
+  {sc:{k:'smoke',i:{ias:100,alt:2500,hdg:360,com:'118.100',stby:'121.805',xpdr:'7700'}},sit:'Lecisz na 2500 ft, 10 mil na południe od Krakowa, 2 osoby na pokładzie. Nagle w kabinie pojawia się dym. Nadaj MAYDAY do Krakow Tower.',say:'MAYDAY MAYDAY MAYDAY, Krakow Tower, SP-KTR, Cessna 172, smoke in the cabin, request immediate landing, 10 miles south, 2500 feet, 2 persons on board.'},
+  {sc:{k:'smoke',i:{ias:100,alt:2400,hdg:360,com:'118.100',stby:'121.805',xpdr:'7700'}},atc:'SP-KTR, Krakow Tower, roger MAYDAY, runway 25 at your discretion, wind 240 degrees 8 knots, QNH 1016.',sit:'Wieża przyjęła MAYDAY. Potwierdź pas i QNH.',say:'Runway 25, QNH 1016, SP-KTR.'},
+  {sc:{k:'smoke',i:{ias:95,alt:2000,hdg:20,com:'118.100',stby:'121.805',xpdr:'7700'}},atc:'SP-KTR, say fuel endurance.',sit:'Wieża pyta o zapas paliwa. Masz paliwa na 2 godziny.',say:'Fuel endurance 2 hours, SP-KTR.'},
+  {sc:{k:'final',papi:'wwrr',i:{ias:70,alt:1000,hdg:250,com:'118.100',stby:'121.805',xpdr:'7700'}},atc:'SP-KTR, emergency services standing by, runway 25, cleared to land.',sit:'Jesteś na prostej. Służby ratunkowe czekają. Potwierdź zgodę na lądowanie.',say:'Runway 25, cleared to land, SP-KTR.'},
+  {sc:{k:'vacate',twy:'C',i:{ias:0,alt:790,hdg:250,com:'118.100',stby:'121.805',xpdr:'7700'}},sit:'Wylądowałeś i zatrzymałeś samolot na pasie. Zanim opuścisz samolot, poinformuj wieżę.',say:'SP-KTR, stopped on the runway, evacuating.'}]}
+];
+// --- word-level comparison ---
+function xSimTok(s){var t=xNorm(s).replace(/\bs p ([a-z]) ([a-z]) ([a-z])\b/g,'sp$1$2$3').replace(/\bsp ([a-z]{3})\b/g,'sp$1').replace(/(^| )([a-z]) ([a-z]) ([a-z])(?= |$)/g,'$1$2$3$4').replace(/\bmay ?day\b/g,'mayday').replace(/\b(the|to)\b/g,' ');return t.split(' ').filter(Boolean)}
+function xLev(a,b){if(Math.abs(a.length-b.length)>1)return 2;var d=[];for(var i=0;i<=a.length;i++){d[i]=[i];for(var j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return d[a.length][b.length]}
+function xTokEq(a,b){if(a===b)return true;if(/^[a-z]+$/.test(a)&&/^[a-z]+$/.test(b)){if(a.length>=3&&b.length>=3&&(a.slice(-3)===b.slice(-3))&&(a.indexOf('sp')===0||b.indexOf('sp')===0))return true;if(a.length>=5&&b.length>=5&&xLev(a,b)<=1)return true;if(a.replace(/s$/,'')===b.replace(/s$/,''))return true}return false}
+function xSimCompare(expected,spoken){var words=expected.split(/\s+/),per=words.map(function(w){return xSimTok(w)}),exp=[].concat.apply([],per),sp=xSimTok(spoken),n=exp.length,m=sp.length,L=[];
+ for(var i=0;i<=n;i++){L[i]=new Array(m+1).fill(0)}for(i=n-1;i>=0;i--)for(var j=m-1;j>=0;j--)L[i][j]=xTokEq(exp[i],sp[j])?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ var hit=new Array(n).fill(false);i=0;j=0;while(i<n&&j<m){if(xTokEq(exp[i],sp[j])){hit[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+ var k=0,marks=words.map(function(w,wi){var c=per[wi].length;if(!c)return {w:w,ok:true};var ok=0;for(var x=0;x<c;x++)if(hit[k+x])ok++;k+=c;return {w:w,ok:ok===c,part:ok>0&&ok<c}});
+ return {score:n?Math.round(hit.filter(Boolean).length/n*100):100,marks:marks}}
+// --- TTS: ICAO pronunciation of digits for radio phrases ---
+function xRadioSpeak(s){return String(s).replace(/SP-([A-Z])([A-Z])([A-Z])/g,function(_,a,b,c){return 'Sierra Papa '+[a,b,c].map(function(x){var w=XNATO[x.toLowerCase().charCodeAt(0)-97];return w.charAt(0).toUpperCase()+w.slice(1)}).join(' ')}).replace(/\b(\d+\.\d+)\b/g,function(m){return xSayD(m)}).replace(/\b(\d{3,5})( feet)/g,function(_,n,f){return +n%100?n+f:xSayAlt(+n).trim()+f}).replace(/\b(\d+)\b/g,function(m){return m.length>=2?xSayD(m):XD[m]})}
+// --- state & UI ---
+var xM={sid:null,i:0,mode:'learn',res:null,scores:[]};
+function xSimStart(id){xM={sid:id,i:0,mode:xM.mode||'learn',res:null,scores:[]};xPageSim();setTimeout(xSimAtc,350)}
+function xSimCur(){var s=XSIM.find(function(x){return x.id===xM.sid});return s?{s:s,st:s.steps[xM.i]}:null}
+function xSimAtc(){var c=xSimCur();if(!c||!c.st.atc)return;speak(xRadioSpeak(c.st.atc),.92)}
+function xSimModel(){var c=xSimCur();if(c)speak(xRadioSpeak(c.st.say),.9)}
+function xSimCheck(text){var c=xSimCur();if(!c)return;text=text!=null?text:($('xSimAns')?$('xSimAns').value:'');if(!String(text).trim()){var m=$('xMicMsg');if(m)m.textContent='Najpierw powiedz albo wpisz komunikat.';return}
+ xM.res=xSimCompare(c.st.say,text);xM.res.text=text;xM.scores[xM.i]=Math.max(xM.scores[xM.i]||0,xM.res.score);markAct('m');save();xPageSim()}
+function xSimCheckAlts(text,alts){var c=xSimCur();if(!c)return;var best=text,bs=-1;[text].concat(alts||[]).forEach(function(t){var r=xSimCompare(c.st.say,t).score;if(r>bs){bs=r;best=t}});xSimCheck(best)}
+function xSimNext(){var c=xSimCur();if(!c)return;xM.res=null;if(xM.i+1<c.s.steps.length){xM.i++;xPageSim();window.scrollTo(0,0);setTimeout(xSimAtc,350)}else{xM.done=true;var avg=Math.round(xM.scores.reduce(function(a,b){return a+(b||0)},0)/c.s.steps.length);state.sim||={};var r=state.sim[c.s.id]||(state.sim[c.s.id]={best:0,runs:0});r.runs++;r.best=Math.max(r.best,avg);r.last=avg;save();xM.avg=avg;xPageSim()}}
+function xSimRetry(){xM.res=null;xPageSim()}
+function xSimExit(){xM={sid:null,i:0,mode:xM.mode,res:null,scores:[]};xPageSim()}
+function xPageSim(){var c=xSimCur();state.sim||={};
+ if(!c){$('main').innerHTML='<div class="hero"><h2>Symulator kokpitu</h2><p>Widzisz sytuację z kabiny, słyszysz kontrolera i mówisz właściwy komunikat. Aplikacja pokazuje słowo po słowie, co powiedziałeś dobrze.</p><div class="xseg">'+[['learn','Nauka – tekst widoczny'],['test','Sprawdzian – bez podpowiedzi']].map(function(o){return '<button class="'+(xM.mode===o[0]?'on':'')+'" onclick="xM.mode=\''+o[0]+'\';xPageSim()">'+o[1]+'</button>'}).join('')+'</div></div>'+
+  XSIM.map(function(s){var r=state.sim[s.id];return '<div class="panel xsimcard"><div class="xsimthumb">'+xScene(s.steps[0].sc)+'</div><div class="xsimtx"><h3>'+esc(s.title)+'</h3><p class="muted">'+esc(s.sub)+' · '+s.steps.length+' '+xPl(s.steps.length,'krok','kroki','kroków')+'</p>'+(r?'<p class="small">Najlepszy wynik: <b>'+r.best+'%</b> · przeloty: '+r.runs+'</p>':'')+btn(r?'Leć ponownie':'Start','xSimStart(\''+s.id+'\')','')+'</div></div>'}).join('');return}
+ if(xM.done){var avg=xM.avg;$('main').innerHTML='<div class="hero"><h2>'+(avg>=85?'Lot zakończony ✈️':'Lądowanie zaliczone')+'</h2><p>'+esc(c.s.title)+' · średnia zgodność komunikatów: <b>'+avg+'%</b></p></div><div class="panel">'+c.s.steps.map(function(st,i){return '<div class="word"><span>'+esc(st.say)+'</span><b>'+(xM.scores[i]||0)+'%</b></div>'}).join('')+'<p class="row">'+btn('Leć jeszcze raz',"xSimStart('"+c.s.id+"')",'')+btn('Wybierz inny lot','xM.done=false;xSimExit()')+'</p></div>';return}
+ var st=c.st,SR=!!xSR(),res=xM.res,show=xM.mode==='learn'||res;
+ $('main').innerHTML='<div class="panel xsim"><div class="row spread"><b>'+esc(c.s.title)+'</b><span class="muted">krok '+(xM.i+1)+'/'+c.s.steps.length+'</span></div><div class="xprog" style="margin:8px 0 12px"><i style="width:'+Math.round(xM.i/c.s.steps.length*100)+'%"></i></div>'+
+  '<div class="xscenebox">'+xScene(st.sc)+'</div><p class="xsit">'+esc(st.sit)+'</p>'+
+  (st.atc?'<div class="xatcrow"><span class="muted small">Kontroler</span><div class="xatc">'+esc(st.atc)+'</div>'+btn('▶ Odsłuchaj','xSimAtc()')+'</div>':'')+
+  '<div class="xsaybox"><span class="muted small">'+(st.atc?'Ty odpowiadasz':'Ty mówisz')+'</span>'+(show?'<div class="xsay">'+(res?res.marks.map(function(m){return '<span class="w '+(m.ok?'ok':m.part?'pt':'no')+'">'+esc(m.w)+'</span>'}).join(' '):esc(st.say))+'</div>'+btn('🔊 Posłuchaj wzoru','xSimModel()'):'<div class="xsay muted">Sprawdzian: powiedz komunikat bez podpowiedzi.</div>')+'</div>'+
+  (res?'<div class="note"><b>'+(res.score>=85?'✓ Świetnie – '+res.score+'%':res.score>=60?'Prawie – '+res.score+'%':'Spróbuj jeszcze raz – '+res.score+'%')+'</b><br><small>Usłyszałem: „'+esc(res.text)+'”</small>'+(res.score<85?'<br><small>Czerwone słowa pominąłeś lub przekręciłeś.</small>':'')+'</div><p class="row">'+btn(xM.i+1<c.s.steps.length?'Dalej ▶':'Zakończ lot','xSimNext()','')+btn('Powtórz krok','xSimRetry()')+'</p>':
+   (SR?'<div style="text-align:center"><button id="xMicBtn" class="xmic" onclick="xMic(\'xMicBtn\',\'xSimAns\',xSimCheckAlts)" aria-label="Mów">🎤</button><div id="xMicMsg" class="muted small">Stuknij i powiedz komunikat</div></div>':'<p id="xMicMsg" class="muted small">Ta przeglądarka nie rozpoznaje mowy – wpisz komunikat.</p>')+
+   '<textarea id="xSimAns" class="xans" style="min-height:64px" placeholder="'+(SR?'…albo wpisz tutaj':'Wpisz komunikat')+'"></textarea><p class="row spread">'+btn('Sprawdź','xSimCheck()','')+'<span class="row">'+btn('Pomiń','xSimNext()')+btn('Wyjdź','xSimExit()')+'</span></p>')+'</div>'}
 // ===== start on the Today screen =====
 try{xSrsSync()}catch(e){}
 page='today';render();
